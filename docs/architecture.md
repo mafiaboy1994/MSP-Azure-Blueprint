@@ -140,6 +140,8 @@ The import validator interprets the bundled JSON Schemas without evaluating code
 
 WP03 migrates WP02 projects as they are read. The IndexedDB key and revision scheme are unchanged. Saving an edited engagement or current state writes the migrated project using the usual revision check. Coverage is derived from the saved answers and catalogue rather than persisted as a separate result.
 
+WP04 adds a second migration from `v1alpha2` to `v1alpha3`. The target designer saves through the same revision-checked update path. Project validation checks target hierarchy and register references before committing an IndexedDB write or saving an imported copy.
+
 ## Static-hosting constraints
 
 - No server-rendered route is required.

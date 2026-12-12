@@ -3,8 +3,9 @@ import schema from './project.v1alpha1.schema.json' with { type: 'json' };
 import { CATALOGUE_VERSION } from '../assessment/catalogue';
 import type { CurrentState } from '../assessment/assessment';
 import type { Engagement } from '../engagement/engagement';
+import type { TargetState } from '../target/target';
 
-export const PROJECT_VERSION = 'v1alpha2';
+export const PROJECT_VERSION = 'v1alpha3';
 export const PROJECT_SCHEMA =
   'urn:msp-azure-blueprint:project:' + PROJECT_VERSION;
 export const MAX_PROJECT_NAME =
@@ -32,8 +33,6 @@ export interface ProjectDetails {
   tags?: string[];
 }
 
-type Topology = { nodes: []; relationships: [] };
-
 export interface Project {
   schema: typeof PROJECT_SCHEMA;
   schemaVersion: typeof PROJECT_VERSION;
@@ -46,7 +45,7 @@ export interface Project {
   };
   engagement: Engagement;
   currentState: CurrentState;
-  targetState: { designDecisions: []; topology: Topology; exceptions: [] };
+  targetState: TargetState;
   analysis: { ruleResults: []; gaps: []; findings: [] };
   remediation: { actions: [] };
   provenance: {
@@ -121,21 +120,38 @@ export function copyProject(source: Project, duplicate = false): Project {
     ...copy.engagement.scope,
     ...copy.currentState.assessmentResponses,
     ...copy.currentState.evidenceReferences,
+    ...copy.targetState.topology.nodes,
+    ...copy.targetState.topology.relationships,
+    ...copy.targetState.designDecisions,
+    ...copy.targetState.exceptions,
   ];
   for (const entity of entities) {
     const id = crypto.randomUUID();
     idMap.set(entity.id, id);
     entity.id = id;
   }
+  function remap(id: string): string {
+    const nextId = idMap.get(id);
+    if (!nextId) throw new Error('Cannot copy a project with missing records.');
+    return nextId;
+  }
   for (const response of copy.currentState.assessmentResponses) {
-    response.evidenceIds = response.evidenceIds.map((id) => {
-      const nextId = idMap.get(id);
-      if (!nextId)
-        throw new Error(
-          'Cannot copy an assessment with a missing evidence reference.',
-        );
-      return nextId;
-    });
+    response.evidenceIds = response.evidenceIds.map(remap);
+  }
+  for (const link of copy.targetState.topology.relationships) {
+    link.parentId = remap(link.parentId);
+    link.childId = remap(link.childId);
+  }
+  for (const decision of copy.targetState.designDecisions) {
+    decision.requirementIds = decision.requirementIds.map(remap);
+    decision.scopeNodeIds = decision.scopeNodeIds.map(remap);
+    if (decision.supersededById)
+      decision.supersededById = remap(decision.supersededById);
+  }
+  for (const exception of copy.targetState.exceptions) {
+    exception.scopeNodeIds = exception.scopeNodeIds.map(remap);
+    if (exception.decisionId)
+      exception.decisionId = remap(exception.decisionId);
   }
 
   if (duplicate) {
@@ -180,7 +196,10 @@ export function setProjectArchived(
   return { ...project, metadata };
 }
 
-export function editProjectSection<K extends 'engagement' | 'currentState'>(
+export type EditableProjectSection =
+  'engagement' | 'currentState' | 'targetState';
+
+export function editProjectSection<K extends EditableProjectSection>(
   project: Project,
   section: K,
   value: Project[K],

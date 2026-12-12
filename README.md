@@ -4,7 +4,7 @@ MSP Azure Blueprint is a proposed local-first design and assessment tool for man
 
 It helps an assessor describe an existing Azure estate, design its target landing zone, compare the two states, and generate a prioritised remediation plan.
 
-> **Project status:** WP03 adds engagement context, current-state assessment, and an evidence register to local projects.
+> **Project status:** WP04 adds the target landing-zone designer, decision register, and exception register.
 
 ## Run locally
 
@@ -23,9 +23,9 @@ npm run dev
 
 Open **Projects** to create, reopen, edit, duplicate, archive, restore, or delete a project. The browser stores projects in IndexedDB. Use **Export JSON** to back up your work or move it to a different browser. **Review import** validates the file and lets you confirm it as a separate copy.
 
-Open a saved project and use **Engagement** to record its purpose, requirements, scope, stakeholders, and assumptions. Use **Current state** to assess the eight design areas and link answers to evidence. **Open fictional example** creates a sample brownfield engagement that you can explore and export.
+Open a saved project and use **Engagement** to record its purpose, requirements, scope, stakeholders, and assumptions. Use **Current state** to assess the eight design areas and link answers to evidence. In **Target state**, model the proposed hierarchy, link decisions to requirements, and record exceptions with review dates. **Open fictional example** creates a sample brownfield engagement and target design that you can explore and export.
 
-The current project format is [`v1alpha2`](src/projects/project.v1alpha2.schema.json). The app upgrades WP02 projects and imports from [`v1alpha1`](src/projects/project.v1alpha1.schema.json).
+The current project format is [`v1alpha3`](src/projects/project.v1alpha3.schema.json). The app upgrades saved projects and imports from [`v1alpha1`](src/projects/project.v1alpha1.schema.json) and [`v1alpha2`](src/projects/project.v1alpha2.schema.json).
 
 ## Product journey
 

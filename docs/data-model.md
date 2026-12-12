@@ -7,10 +7,10 @@ The project model must preserve the difference between authored evidence, author
 The current exported-project schema identifier is:
 
 ```text
-urn:msp-azure-blueprint:project:v1alpha2
+urn:msp-azure-blueprint:project:v1alpha3
 ```
 
-The [WP03 JSON Schema](../src/projects/project.v1alpha2.schema.json) defines engagement and current-state records. Its references to the [WP02 schema](../src/projects/project.v1alpha1.schema.json) reuse compatible definitions. Tools validating outside the application must register both schemas. Target, analysis, remediation, and topology collections remain reserved for later work packages.
+The [WP04 JSON Schema](../src/projects/project.v1alpha3.schema.json) defines the target topology, decisions, and exceptions. It reuses compatible definitions from the [WP03 schema](../src/projects/project.v1alpha2.schema.json) and [WP02 schema](../src/projects/project.v1alpha1.schema.json). External schema validators need all three schemas registered. Current-state topology, analysis, and remediation collections are reserved for later work packages.
 
 ## Aggregate structure
 
@@ -114,7 +114,7 @@ The schema must prohibit dedicated fields for credentials or secrets. Free-text 
 
 ### Architecture node
 
-Represents an element in current or target topology.
+Represents an element in a planned topology. WP04 records these nodes in `targetState`.
 
 Initial node types:
 
@@ -129,9 +129,9 @@ Each node has exactly one state container. Current and target nodes may share a 
 
 ### Architecture relationship
 
-Represents a parent, containment, connectivity, dependency, or service-consumption relationship.
+WP04 models parent placement as a relationship with a stable ID, parent node ID, and child node ID. A component can be left unplaced while the design is in progress.
 
-Parent relationships must form an acyclic tree within each tenant hierarchy. Connectivity and dependency relationships may form a graph.
+A node has at most one parent. Tenant roots have no parent, and parent links cannot form cycles. Management groups and subscriptions can be placed under the tenant root or a management group. Shared capabilities, workload landing zones, and external connectivity use a subscription as their anchor in the design. The logical anchor shows where the component fits into the proposal. See [Microsoft management groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview) and [Azure landing zones](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/), reviewed 12 December 2026.
 
 ### Design decision
 
@@ -149,6 +149,8 @@ Fields include:
 - decision date; and
 - superseding decision identifier.
 
+An unresolved or proposed decision can be saved with missing design details. Acceptance requires an owner, rationale, and decision date. Superseding a decision retains the original statement, rationale, date, and previous status in a historical record linked to its replacement.
+
 ### Exception
 
 Fields include:
@@ -162,6 +164,8 @@ Fields include:
 - approval date;
 - expiry or review date; and
 - status.
+
+WP04 exceptions can link to a design decision and target components. A proposed exception requires affected scope, rationale, residual risk, and a review date. Approval adds the approver and approval date. Related rules and findings can be linked when those records are implemented.
 
 ### Rule result
 
@@ -247,15 +251,15 @@ Fields include:
 - Store timestamps in UTC using ISO 8601.
 - Store a separate local date when an engagement decision is date-based rather than time-based.
 - Never derive audit claims from browser timestamps alone.
-- A duplicate or imported copy receives new project and record identifiers and new project timestamps. Linked evidence is remapped to the copied evidence records. `provenance.originProjectId` records the first known project in the copy chain.
+- A duplicate or imported copy receives new project and record identifiers and new project timestamps. References are remapped for evidence, topology, requirements, replacement decisions, and exceptions. `provenance.originProjectId` records the first known project in the copy chain.
 - `provenance.rulesetVersion` is `null` when the project has never been evaluated.
 
 ## Minimal illustrative export
 
 ```json
 {
-  "schema": "urn:msp-azure-blueprint:project:v1alpha2",
-  "schemaVersion": "v1alpha2",
+  "schema": "urn:msp-azure-blueprint:project:v1alpha3",
+  "schemaVersion": "v1alpha3",
   "metadata": {
     "id": "c0f2cf9a-7df5-41d6-940f-e4ab9229f7bd",
     "name": "Fictional Contoso landing-zone review",
@@ -289,7 +293,7 @@ Fields include:
   "remediation": { "actions": [] },
   "provenance": {
     "applicationVersion": "0.1.0-alpha.1",
-    "schemaVersion": "v1alpha2",
+    "schemaVersion": "v1alpha3",
     "catalogueVersion": "1.0.0",
     "rulesetVersion": null
   }
@@ -304,5 +308,5 @@ Fields include:
 - Import of a newer unsupported version fails without persisting partial data.
 - Migration warnings are shown and included in an optional migration log.
 - Once a public stable schema is declared, breaking changes require a new schema version and documented support window.
-- WP03 reads both `v1alpha1` and `v1alpha2`. It adds an empty engagement purpose and current catalogue version when it reads a WP02 project. The project ID and authored fields stay in place. The next save writes the current format.
+- WP04 reads `v1alpha1` and `v1alpha2` through their original validators. WP02 projects first acquire an empty engagement purpose and the assessment catalogue version. WP02 and WP03 projects then move to `v1alpha3`, preserving the existing project ID, authored data, and empty target structure. The next save writes the current format.
 

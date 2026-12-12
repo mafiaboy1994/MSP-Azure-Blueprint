@@ -52,7 +52,8 @@ describe('assessment catalogue and coverage', () => {
     const result = await readProjectFile(new Blob([serializeProject(project)]));
     expect(result.project).toEqual(project);
     expect(result.migratedFrom).toBeUndefined();
-    expect(result.project.targetState.designDecisions).toEqual([]);
+    expect(result.project.currentState.topology.nodes).toEqual([]);
+    expect(result.project.targetState.designDecisions).toHaveLength(2);
     expect(result.project.analysis.findings).toEqual([]);
   });
 
@@ -122,7 +123,7 @@ describe('migration from WP02', () => {
   it('keeps the existing project identity, metadata, dates, and provenance', async () => {
     const migrated = await readProjectFile(new Blob([JSON.stringify(legacy)]));
     expect(migrated.migratedFrom).toBe('v1alpha1');
-    expect(migrated.project.schemaVersion).toBe('v1alpha2');
+    expect(migrated.project.schemaVersion).toBe('v1alpha3');
     expect(migrated.project.metadata).toEqual(legacy.metadata);
     expect(migrated.project.engagement).toEqual({
       ...legacy.engagement,
@@ -131,7 +132,7 @@ describe('migration from WP02', () => {
     expect(migrated.project.currentState).toEqual(legacy.currentState);
     expect(migrated.project.provenance).toEqual({
       ...legacy.provenance,
-      schemaVersion: 'v1alpha2',
+      schemaVersion: 'v1alpha3',
       catalogueVersion: CATALOGUE_VERSION,
     });
     expect(legacy.schemaVersion).toBe('v1alpha1');

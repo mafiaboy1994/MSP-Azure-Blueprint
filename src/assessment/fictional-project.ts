@@ -1,5 +1,6 @@
 import { newProject } from '../projects/project';
 import type { Project } from '../projects/project';
+import type { TargetNode, TargetState } from '../target/target';
 import { CATALOGUE_VERSION } from './catalogue';
 import type { AssessmentResponse } from './assessment';
 
@@ -11,6 +12,7 @@ export function fictionalProject(): Project {
     tags: ['fictional'],
   });
   const evidenceId = crypto.randomUUID();
+  const requirementId = crypto.randomUUID();
   const reply = {
     itemVersion: CATALOGUE_VERSION,
     confidence: null,
@@ -74,7 +76,7 @@ export function fictionalProject(): Project {
         'Review the existing Azure platform before onboarding a second fictional application team.',
       requirements: [
         {
-          id: crypto.randomUUID(),
+          id: requirementId,
           category: 'business' as const,
           statement:
             'Separate production and test workloads into different subscriptions.',
@@ -116,5 +118,119 @@ export function fictionalProject(): Project {
         },
       ],
     },
+    targetState: fictionalTarget(requirementId),
+  };
+}
+
+function fictionalTarget(requirementId: string): TargetState {
+  function component(
+    kind: TargetNode['kind'],
+    name: string,
+    role: TargetNode['subscriptionRole'] = null,
+  ): TargetNode {
+    return {
+      id: crypto.randomUUID(),
+      kind,
+      name,
+      subscriptionRole: role,
+      purpose: '',
+      owner: 'Sample platform team',
+    };
+  }
+  const tenant = component('tenant', 'Northwind tenant root');
+  const platform = component('managementGroup', 'Platform');
+  const workloads = component('managementGroup', 'Workloads');
+  const shared = component('subscription', 'Shared platform', 'platform');
+  const prod = component('subscription', 'Production workloads', 'workload');
+  const test = component('subscription', 'Test workloads', 'workload');
+  const monitoring = component('platformCapability', 'Central logging');
+  const orders = component('workloadLandingZone', 'Order processing');
+  const decisionId = crypto.randomUUID();
+  const placements = [
+    [tenant, platform],
+    [tenant, workloads],
+    [platform, shared],
+    [workloads, prod],
+    [workloads, test],
+    [shared, monitoring],
+    [prod, orders],
+  ] as const;
+
+  return {
+    topology: {
+      nodes: [
+        tenant,
+        platform,
+        workloads,
+        shared,
+        prod,
+        test,
+        monitoring,
+        orders,
+      ],
+      relationships: placements.map(([parent, child]) => ({
+        id: crypto.randomUUID(),
+        kind: 'parent',
+        parentId: parent.id,
+        childId: child.id,
+      })),
+    },
+    designDecisions: [
+      {
+        id: decisionId,
+        statement:
+          'Place production and test workloads in separate subscriptions.',
+        designArea: 'organisation',
+        rationale:
+          'Each environment can have its own ownership boundary and release guardrails.',
+        alternatives:
+          'Keep one subscription and use resource groups to separate environments.',
+        tradeOffs:
+          'Separate subscriptions require onboarding and policy configuration for each environment.',
+        requirementIds: [requirementId],
+        scopeNodeIds: [prod.id, test.id],
+        scopeNote: '',
+        owner: 'Sample platform architect',
+        status: 'accepted',
+        decidedOn: '2026-12-12',
+        supersededById: null,
+        supersededFromStatus: null,
+      },
+      {
+        id: crypto.randomUUID(),
+        statement: 'Agree log retention for the shared platform.',
+        designArea: 'management',
+        rationale: '',
+        alternatives: '',
+        tradeOffs: '',
+        requirementIds: [],
+        scopeNodeIds: [monitoring.id],
+        scopeNote: '',
+        owner: 'Sample operations team',
+        status: 'unresolved',
+        decidedOn: null,
+        supersededById: null,
+        supersededFromStatus: null,
+      },
+    ],
+    exceptions: [
+      {
+        id: crypto.randomUUID(),
+        title: 'Temporary shared scope during transition',
+        decisionId,
+        scopeNodeIds: [test.id],
+        scope: 'Test workloads awaiting a migration window.',
+        rationale:
+          'The test workload remains in the existing shared subscription until dependencies are confirmed.',
+        compensatingControls:
+          'Review shared-scope access during the transition.',
+        residualRisk:
+          'Test changes may affect resources that still share the subscription.',
+        approver: 'Sample risk owner',
+        approvedOn: null,
+        reviewOn: '2027-01-12',
+        status: 'proposed',
+      },
+    ],
   };
 }
