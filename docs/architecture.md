@@ -142,6 +142,8 @@ WP03 migrates WP02 projects as they are read. The IndexedDB key and revision sch
 
 WP04 adds a second migration from `v1alpha2` to `v1alpha3`. The target designer saves through the same revision-checked update path. Project validation checks target hierarchy and register references before committing an IndexedDB write or saving an imported copy.
 
+WP05 migrates to `v1alpha4` and saves authored analysis inputs through the same revision-checked path. The app normalises project facts and derives rules and gaps in the browser. It saves the chosen evaluation date and ruleset version with comparisons, manual gaps, and reviews. Exports carry the inputs needed to reproduce the result. Dedicated reporting remains a later work package.
+
 ## Static-hosting constraints
 
 - No server-rendered route is required.

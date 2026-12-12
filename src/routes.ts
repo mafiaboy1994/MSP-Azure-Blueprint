@@ -40,6 +40,7 @@ export const projectSections = {
   engagement: 'Engagement',
   assessment: 'Current state',
   target: 'Target state',
+  analysis: 'Gap analysis',
 } as const;
 
 export type ProjectSection = keyof typeof projectSections;
@@ -65,7 +66,8 @@ export function projectLocationFromHash(
   if (
     section === 'engagement' ||
     section === 'assessment' ||
-    section === 'target'
+    section === 'target' ||
+    section === 'analysis'
   )
     return { id, section };
 }

@@ -130,6 +130,8 @@ Acceptance criteria:
 
 ## WP05 — Validation and gap engine
 
+**Status:** Implemented and verified locally.
+
 Outcome: the product produces deterministic, explainable results.
 
 Scope:

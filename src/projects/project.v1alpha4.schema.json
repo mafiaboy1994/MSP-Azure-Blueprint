@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:msp-azure-blueprint:project:v1alpha4",
+  "title": "MSP Azure Blueprint project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schemaVersion",
+    "metadata",
+    "engagement",
+    "currentState",
+    "targetState",
+    "analysis",
+    "remediation",
+    "provenance"
+  ],
+  "properties": {
+    "schema": { "const": "urn:msp-azure-blueprint:project:v1alpha4" },
+    "schemaVersion": { "const": "v1alpha4" },
+    "metadata": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/metadata"
+    },
+    "engagement": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/properties/engagement"
+    },
+    "currentState": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/properties/currentState"
+    },
+    "targetState": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha3#/properties/targetState"
+    },
+    "remediation": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/remediation"
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "comparisons",
+        "manualGaps",
+        "reviews",
+        "evaluatedOn",
+        "findings"
+      ],
+      "properties": {
+        "comparisons": {
+          "type": "array",
+          "maxItems": 160,
+          "items": { "$ref": "#/$defs/comparison" }
+        },
+        "manualGaps": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/manualGap" }
+        },
+        "reviews": {
+          "type": "array",
+          "maxItems": 400,
+          "items": { "$ref": "#/$defs/review" }
+        },
+        "evaluatedOn": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/date"
+        },
+        "findings": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/$defs/reservedCollection"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicationVersion",
+        "schemaVersion",
+        "catalogueVersion",
+        "rulesetVersion"
+      ],
+      "properties": {
+        "applicationVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "schemaVersion": { "const": "v1alpha4" },
+        "catalogueVersion": { "const": "1.0.0" },
+        "rulesetVersion": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "originProjectId": { "$ref": "#/$defs/id" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/$defs/id" },
+    "note": { "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/note" },
+    "requiredNote": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha3#/$defs/requiredNote"
+    },
+    "comparisonValue": { "type": "string", "maxLength": 500 },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "itemId",
+        "decisionId",
+        "method",
+        "currentValue",
+        "targetValue"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "decisionId": { "$ref": "#/$defs/id" },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 96 },
+        "method": { "enum": ["implementation", "configuration"] },
+        "currentValue": { "$ref": "#/$defs/comparisonValue" },
+        "targetValue": { "$ref": "#/$defs/comparisonValue" }
+      },
+      "if": { "properties": { "method": { "const": "implementation" } } },
+      "then": {
+        "properties": {
+          "currentValue": { "const": "" },
+          "targetValue": { "const": "" }
+        }
+      }
+    },
+    "manualGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "currentValue",
+        "targetValue",
+        "rationale",
+        "decisionId"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/requiredLabel"
+        },
+        "currentValue": { "$ref": "#/$defs/comparisonValue" },
+        "targetValue": { "$ref": "#/$defs/comparisonValue" },
+        "rationale": { "$ref": "#/$defs/requiredNote" },
+        "decisionId": {
+          "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/id" }]
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "title",
+        "disposition",
+        "reason",
+        "note",
+        "exceptionId"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^(rule|gap):[a-z0-9.-]+:[A-Za-z0-9.-]+$"
+        },
+        "title": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/requiredLabel"
+        },
+        "disposition": {
+          "enum": ["open", "accepted", "deferred", "suppressed"]
+        },
+        "reason": { "$ref": "#/$defs/note" },
+        "note": { "$ref": "#/$defs/note" },
+        "exceptionId": {
+          "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/id" }]
+        }
+      },
+      "if": { "properties": { "disposition": { "const": "suppressed" } } },
+      "then": { "properties": { "reason": { "$ref": "#/$defs/requiredNote" } } }
+    }
+  }
+}

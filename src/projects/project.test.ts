@@ -27,7 +27,13 @@ describe('project lifecycle', () => {
     expect(validateProject(first)).toBe(first);
     expect(first.metadata.id).not.toBe(second.metadata.id);
     expect(first.currentState.topology).not.toBe(first.targetState.topology);
-    expect(first.analysis).toEqual({ ruleResults: [], gaps: [], findings: [] });
+    expect(first.analysis).toEqual({
+      comparisons: [],
+      manualGaps: [],
+      reviews: [],
+      evaluatedOn: null,
+      findings: [],
+    });
     expect(first.provenance.rulesetVersion).toBeNull();
   });
 

@@ -4,7 +4,7 @@ MSP Azure Blueprint is a proposed local-first design and assessment tool for man
 
 It helps an assessor describe an existing Azure estate, design its target landing zone, compare the two states, and generate a prioritised remediation plan.
 
-> **Project status:** WP04 adds the target landing-zone designer, decision register, and exception register.
+> **Project status:** WP05 adds versioned validation and traceable gap analysis.
 
 ## Run locally
 
@@ -25,7 +25,9 @@ Open **Projects** to create, reopen, edit, duplicate, archive, restore, or delet
 
 Open a saved project and use **Engagement** to record its purpose, requirements, scope, stakeholders, and assumptions. Use **Current state** to assess the eight design areas and link answers to evidence. In **Target state**, model the proposed hierarchy, link decisions to requirements, and record exceptions with review dates. **Open fictional example** creates a sample brownfield engagement and target design that you can explore and export.
 
-The current project format is [`v1alpha3`](src/projects/project.v1alpha3.schema.json). The app upgrades saved projects and imports from [`v1alpha1`](src/projects/project.v1alpha1.schema.json) and [`v1alpha2`](src/projects/project.v1alpha2.schema.json).
+Open **Gap analysis** to review the results, link questions to target decisions under **Comparisons**, and record manual gaps or review notes. Save the evaluation date to reuse it when you reopen the project. The fictional example comes with linked comparisons.
+
+The current project format is [`v1alpha4`](src/projects/project.v1alpha4.schema.json). The app upgrades saved projects and JSON imports from `v1alpha1`, `v1alpha2`, and `v1alpha3`.
 
 ## Product journey
 

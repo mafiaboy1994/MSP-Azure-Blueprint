@@ -123,7 +123,7 @@ describe('migration from WP02', () => {
   it('keeps the existing project identity, metadata, dates, and provenance', async () => {
     const migrated = await readProjectFile(new Blob([JSON.stringify(legacy)]));
     expect(migrated.migratedFrom).toBe('v1alpha1');
-    expect(migrated.project.schemaVersion).toBe('v1alpha3');
+    expect(migrated.project.schemaVersion).toBe('v1alpha4');
     expect(migrated.project.metadata).toEqual(legacy.metadata);
     expect(migrated.project.engagement).toEqual({
       ...legacy.engagement,
@@ -132,7 +132,7 @@ describe('migration from WP02', () => {
     expect(migrated.project.currentState).toEqual(legacy.currentState);
     expect(migrated.project.provenance).toEqual({
       ...legacy.provenance,
-      schemaVersion: 'v1alpha3',
+      schemaVersion: 'v1alpha4',
       catalogueVersion: CATALOGUE_VERSION,
     });
     expect(legacy.schemaVersion).toBe('v1alpha1');

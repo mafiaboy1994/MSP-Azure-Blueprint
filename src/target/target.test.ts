@@ -29,11 +29,8 @@ describe('target design', () => {
     expect(reopened.currentState.assessmentResponses).toHaveLength(4);
     expect(reopened.currentState.topology.nodes).toEqual([]);
     expect(reopened.targetState.topology.nodes).toHaveLength(8);
-    expect(reopened.analysis).toEqual({
-      ruleResults: [],
-      gaps: [],
-      findings: [],
-    });
+    expect(reopened.analysis).toEqual(project.analysis);
+    expect(reopened.analysis.findings).toEqual([]);
   });
 
   it('keeps draft components unplaced and excludes descendants from parent choices', () => {
@@ -147,6 +144,7 @@ describe('target design', () => {
       schema: 'urn:msp-azure-blueprint:project:v1alpha2',
       schemaVersion: 'v1alpha2',
       provenance: { ...project.provenance, schemaVersion: 'v1alpha2' },
+      analysis: { ruleResults: [], gaps: [], findings: [] },
       targetState: {
         topology: { nodes: [], relationships: [] },
         designDecisions: [],
@@ -154,7 +152,7 @@ describe('target design', () => {
       },
     };
     const migrated = readVersionedProject(wp03);
-    expect(migrated.schemaVersion).toBe('v1alpha3');
+    expect(migrated.schemaVersion).toBe('v1alpha4');
     expect(migrated.metadata).toEqual(wp03.metadata);
     expect(migrated.currentState).toEqual(wp03.currentState);
     expect(migrated.engagement).toEqual(wp03.engagement);

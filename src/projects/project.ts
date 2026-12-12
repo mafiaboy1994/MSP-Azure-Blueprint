@@ -1,11 +1,13 @@
 import appPackage from '../../package.json' with { type: 'json' };
 import schema from './project.v1alpha1.schema.json' with { type: 'json' };
+import { emptyAnalysis, RULESET_VERSION } from '../analysis/analysis';
+import type { ProjectAnalysis } from '../analysis/analysis';
 import { CATALOGUE_VERSION } from '../assessment/catalogue';
 import type { CurrentState } from '../assessment/assessment';
 import type { Engagement } from '../engagement/engagement';
 import type { TargetState } from '../target/target';
 
-export const PROJECT_VERSION = 'v1alpha3';
+export const PROJECT_VERSION = 'v1alpha4';
 export const PROJECT_SCHEMA =
   'urn:msp-azure-blueprint:project:' + PROJECT_VERSION;
 export const MAX_PROJECT_NAME =
@@ -46,7 +48,7 @@ export interface Project {
   engagement: Engagement;
   currentState: CurrentState;
   targetState: TargetState;
-  analysis: { ruleResults: []; gaps: []; findings: [] };
+  analysis: ProjectAnalysis;
   remediation: { actions: [] };
   provenance: {
     applicationVersion: string;
@@ -91,7 +93,7 @@ export function newProject(details: ProjectDetails): Project {
       topology: { nodes: [], relationships: [] },
       exceptions: [],
     },
-    analysis: { ruleResults: [], gaps: [], findings: [] },
+    analysis: emptyAnalysis(),
     remediation: { actions: [] },
     provenance: {
       applicationVersion: appPackage.version,
@@ -124,6 +126,8 @@ export function copyProject(source: Project, duplicate = false): Project {
     ...copy.targetState.topology.relationships,
     ...copy.targetState.designDecisions,
     ...copy.targetState.exceptions,
+    ...copy.analysis.comparisons,
+    ...copy.analysis.manualGaps,
   ];
   for (const entity of entities) {
     const id = crypto.randomUUID();
@@ -152,6 +156,18 @@ export function copyProject(source: Project, duplicate = false): Project {
     exception.scopeNodeIds = exception.scopeNodeIds.map(remap);
     if (exception.decisionId)
       exception.decisionId = remap(exception.decisionId);
+  }
+  for (const comparison of copy.analysis.comparisons) {
+    comparison.decisionId = remap(comparison.decisionId);
+  }
+  for (const gap of copy.analysis.manualGaps) {
+    if (gap.decisionId) gap.decisionId = remap(gap.decisionId);
+  }
+  for (const review of copy.analysis.reviews) {
+    const separator = review.key.lastIndexOf(':') + 1;
+    const id = idMap.get(review.key.slice(separator));
+    if (id) review.key = review.key.slice(0, separator) + id;
+    if (review.exceptionId) review.exceptionId = remap(review.exceptionId);
   }
 
   if (duplicate) {
@@ -197,7 +213,7 @@ export function setProjectArchived(
 }
 
 export type EditableProjectSection =
-  'engagement' | 'currentState' | 'targetState';
+  'engagement' | 'currentState' | 'targetState' | 'analysis';
 
 export function editProjectSection<K extends EditableProjectSection>(
   project: Project,
@@ -208,6 +224,10 @@ export function editProjectSection<K extends EditableProjectSection>(
     ...project,
     [section]: value,
     metadata: { ...project.metadata, updatedAt: editTimestamp(project) },
+    provenance:
+      section === 'analysis' && (value as ProjectAnalysis).evaluatedOn
+        ? { ...project.provenance, rulesetVersion: RULESET_VERSION }
+        : project.provenance,
   };
 }
 

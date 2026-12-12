@@ -162,7 +162,7 @@ test('opens migrated WP02 records in place and imports the same file as a copy',
   await expect(
     page.getByRole('heading', { name: legacy.metadata.name }),
   ).toBeVisible();
-  await expect(page.getByText('v1alpha3', { exact: true })).toBeVisible();
+  await expect(page.getByText('v1alpha4', { exact: true })).toBeVisible();
   await section(page, 'Engagement').click();
   await page.getByRole('button', { name: 'Edit purpose' }).click();
   await page

@@ -536,6 +536,103 @@ main:focus-visible {
   overflow: auto;
 }
 
+.analysis-panel {
+  border-inline-start: 0.28rem solid #86510d;
+}
+
+.analysis-date,
+.analysis-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.analysis-date label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.analysis-date input {
+  min-height: 2.55rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #8097ae;
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.analysis-date + p,
+.analysis-panel > .project-muted {
+  margin-top: 0.5rem;
+}
+
+.analysis-toggle {
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.analysis-records > li > div:first-child {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+
+.analysis-records .record-title {
+  margin-block: 0.25rem;
+}
+
+.analysis-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.45rem 0;
+}
+
+.analysis-values > div {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #f3f7fb;
+  overflow-wrap: anywhere;
+}
+
+.analysis-values dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.analysis-values dd {
+  white-space: pre-wrap;
+}
+
+.analysis-details,
+.analysis-details p,
+.analysis-review {
+  margin-top: 0.4rem;
+}
+
+.analysis-details summary {
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.analysis-sources {
+  margin-top: 0.35rem;
+  padding-inline-start: 1.3rem;
+  font-size: 0.88rem;
+}
+
+.analysis-sources li {
+  display: list-item;
+  border: 0;
+  padding: 0;
+}
+
 .authoring-stack,
 .authoring-grid,
 .assessment-grid {

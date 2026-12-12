@@ -7,10 +7,10 @@ The project model must preserve the difference between authored evidence, author
 The current exported-project schema identifier is:
 
 ```text
-urn:msp-azure-blueprint:project:v1alpha3
+urn:msp-azure-blueprint:project:v1alpha4
 ```
 
-The [WP04 JSON Schema](../src/projects/project.v1alpha3.schema.json) defines the target topology, decisions, and exceptions. It reuses compatible definitions from the [WP03 schema](../src/projects/project.v1alpha2.schema.json) and [WP02 schema](../src/projects/project.v1alpha1.schema.json). External schema validators need all three schemas registered. Current-state topology, analysis, and remediation collections are reserved for later work packages.
+The [WP05 JSON Schema](../src/projects/project.v1alpha4.schema.json) adds comparison links, manual gaps, result reviews, and the evaluation date. It reuses the earlier schemas from [WP04](../src/projects/project.v1alpha3.schema.json), [WP03](../src/projects/project.v1alpha2.schema.json), and [WP02](../src/projects/project.v1alpha1.schema.json). External validators register all four schemas. Current-state topology, governed findings, and remediation remain reserved for later work packages.
 
 ## Aggregate structure
 
@@ -32,8 +32,10 @@ Project
 │   ├── topology
 │   └── exceptions
 ├── analysis
-│   ├── ruleResults
-│   ├── gaps
+│   ├── comparisons
+│   ├── manualGaps
+│   ├── reviews
+│   ├── evaluatedOn
 │   └── findings
 ├── remediation
 │   └── actions
@@ -169,7 +171,7 @@ WP04 exceptions can link to a design decision and target components. A proposed 
 
 ### Rule result
 
-A derived, reproducible outcome from a specific ruleset version.
+A reproducible outcome computed from the saved project, a ruleset version, and an explicit evaluation date.
 
 Fields include:
 
@@ -181,9 +183,9 @@ Fields include:
 - input facts;
 - explanation;
 - source references; and
-- evaluation timestamp.
+- evaluation date.
 
-Rule results are replaceable derived data. Assessor dispositions and notes are stored separately so regeneration does not destroy authored work.
+Rule results and automatic gaps are regenerated from saved inputs. The exported project stores the comparison links, manual gaps, evaluation date, ruleset version, and assessor reviews. Reviews use stable result keys and remain accessible when the original result no longer triggers.
 
 ### Gap
 
@@ -196,6 +198,8 @@ Gap types:
 - `evidence`: current state cannot be established.
 - `decision`: target state is unresolved.
 - `manual`: assessor-authored professional judgement.
+
+WP05 uses an explicit assessment-question-to-decision link. An implementation comparison expects the assessed capability to be implemented. A configuration comparison compares assessor-entered values after trimming surrounding whitespace. Confirmed differences require an accepted decision and a supported current answer. Unknown or disputed records can produce evidence gaps. Questions excluded with a rationale stay outside the comparison.
 
 ### Finding
 
@@ -251,15 +255,15 @@ Fields include:
 - Store timestamps in UTC using ISO 8601.
 - Store a separate local date when an engagement decision is date-based rather than time-based.
 - Never derive audit claims from browser timestamps alone.
-- A duplicate or imported copy receives new project and record identifiers and new project timestamps. References are remapped for evidence, topology, requirements, replacement decisions, and exceptions. `provenance.originProjectId` records the first known project in the copy chain.
+- A duplicate or imported copy receives new project and record identifiers and new project timestamps. References are remapped for evidence, topology, requirements, decisions, exceptions, and reviews anchored to copied records. `provenance.originProjectId` records the first known project in the copy chain.
 - `provenance.rulesetVersion` is `null` when the project has never been evaluated.
 
 ## Minimal illustrative export
 
 ```json
 {
-  "schema": "urn:msp-azure-blueprint:project:v1alpha3",
-  "schemaVersion": "v1alpha3",
+  "schema": "urn:msp-azure-blueprint:project:v1alpha4",
+  "schemaVersion": "v1alpha4",
   "metadata": {
     "id": "c0f2cf9a-7df5-41d6-940f-e4ab9229f7bd",
     "name": "Fictional Contoso landing-zone review",
@@ -286,14 +290,16 @@ Fields include:
     "exceptions": []
   },
   "analysis": {
-    "ruleResults": [],
-    "gaps": [],
+    "comparisons": [],
+    "manualGaps": [],
+    "reviews": [],
+    "evaluatedOn": null,
     "findings": []
   },
   "remediation": { "actions": [] },
   "provenance": {
     "applicationVersion": "0.1.0-alpha.1",
-    "schemaVersion": "v1alpha3",
+    "schemaVersion": "v1alpha4",
     "catalogueVersion": "1.0.0",
     "rulesetVersion": null
   }
@@ -308,5 +314,5 @@ Fields include:
 - Import of a newer unsupported version fails without persisting partial data.
 - Migration warnings are shown and included in an optional migration log.
 - Once a public stable schema is declared, breaking changes require a new schema version and documented support window.
-- WP04 reads `v1alpha1` and `v1alpha2` through their original validators. WP02 projects first acquire an empty engagement purpose and the assessment catalogue version. WP02 and WP03 projects then move to `v1alpha3`, preserving the existing project ID, authored data, and empty target structure. The next save writes the current format.
+- WP05 reads all three earlier formats through their original validators. Migration preserves project IDs, engagement, assessment, and target data. It initialises the authored analysis registers. An assessor can then create explicit comparisons. The next save writes the current format.
 

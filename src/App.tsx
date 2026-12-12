@@ -33,7 +33,9 @@ export function App() {
       ? 'current-state'
       : project?.section === 'target'
         ? 'target-state'
-        : route?.id;
+        : project?.section === 'analysis'
+          ? 'gap-analysis'
+          : route?.id;
   const main = useRef<HTMLElement>(null);
   const previousHash = useRef(hash);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
@@ -85,7 +87,9 @@ export function App() {
                       ? projectHref(project.id, 'assessment')
                       : project && item.id === 'target-state'
                         ? projectHref(project.id, 'target')
-                        : routeHref(item)
+                        : project && item.id === 'gap-analysis'
+                          ? projectHref(project.id, 'analysis')
+                          : routeHref(item)
                   }
                   aria-current={
                     activeNavigation === item.id ? 'page' : undefined

@@ -62,6 +62,14 @@ Each rule contains:
 | `sourceReviewedAt` | Date the external guidance was checked. |
 | `introducedIn` | Ruleset version. |
 
+## Implemented in WP05
+
+Ruleset `1.0.0` checks schema-safe parent references, Azure management-group depth, assessment coverage, agreed business outcomes, subscription ownership and purpose, traceability for must-have requirements, evidence for recorded observations, platform/workload placement consistency, shared capability ownership, and exception review dates. The hierarchy check excludes the tenant root and subscriptions from the six-level count. An unplaced branch within that count has undetermined final depth. [Microsoft management-group limits](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview)
+
+Checks return clear, triggered, or undetermined. Each result identifies the input records, rule version, evaluation date, and guidance. The app derives its results from structured records and explicit comparisons. Additional checks can be added as the project model captures the facts they need.
+
+Gap analysis requires an assessor to link a question to a target decision. An active decision can remain open while its current-state evidence is checked. An accepted decision, applicable question, and supported answer are required before the engine reports a confirmed implementation or configuration difference.
+
 ## Initial candidate rules
 
 The following rules define the initial catalogue direction. Exact identifiers and tests will be created with the executable ruleset.
@@ -124,6 +132,8 @@ An `unknown` evaluation normally creates a completeness or evidence result, not 
 - A documented target exception can resolve a recommended-practice result while retaining residual risk.
 - Expired exceptions return to review status.
 - Suppression never deletes the underlying rule result from audit-oriented exports.
+
+WP05 requires an explicit link from an advisory result review to an approved exception within scope. The exception applies from approval up to its review date. The underlying rule and review remain visible. Suppressed advice also remains visible with its recorded rationale.
 
 ## Ruleset lifecycle
 

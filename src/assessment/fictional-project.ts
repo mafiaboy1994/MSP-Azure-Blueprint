@@ -13,6 +13,15 @@ export function fictionalProject(): Project {
   });
   const evidenceId = crypto.randomUUID();
   const requirementId = crypto.randomUUID();
+  const targetState = fictionalTarget(requirementId);
+  const separationDecision = targetState.designDecisions.find(
+    (decision) => decision.designArea === 'organisation',
+  );
+  const loggingDecision = targetState.designDecisions.find(
+    (decision) => decision.designArea === 'management',
+  );
+  if (!separationDecision || !loggingDecision)
+    throw new Error('The fictional target needs its example decisions.');
   const reply = {
     itemVersion: CATALOGUE_VERSION,
     confidence: null,
@@ -118,7 +127,28 @@ export function fictionalProject(): Project {
         },
       ],
     },
-    targetState: fictionalTarget(requirementId),
+    targetState,
+    analysis: {
+      ...project.analysis,
+      comparisons: [
+        {
+          id: crypto.randomUUID(),
+          itemId: 'organisation.separation',
+          decisionId: separationDecision.id,
+          method: 'implementation',
+          currentValue: '',
+          targetValue: '',
+        },
+        {
+          id: crypto.randomUUID(),
+          itemId: 'management.logging',
+          decisionId: loggingDecision.id,
+          method: 'configuration',
+          currentValue: '',
+          targetValue: '',
+        },
+      ],
+    },
   };
 }
 

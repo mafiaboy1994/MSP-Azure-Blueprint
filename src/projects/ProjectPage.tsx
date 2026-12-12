@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnalysisView } from '../analysis/AnalysisView';
 import { AssessmentView } from '../assessment/AssessmentView';
 import { EngagementView } from '../engagement/EngagementView';
 import { TargetView } from '../target/TargetView';
@@ -42,12 +43,15 @@ const sectionDescriptions = {
     'Record what you know about the estate and the evidence behind each answer.',
   target:
     'Design the proposed landing zone and record the decisions and exceptions behind it.',
+  analysis:
+    'Compare current and target states, check the proposal, and record your review.',
 };
 
 const saveMessages: Record<EditableProjectSection, string> = {
   engagement: 'Engagement saved.',
   currentState: 'Current state saved.',
   targetState: 'Target state saved.',
+  analysis: 'Analysis saved.',
 };
 
 export function ProjectPage({
@@ -147,6 +151,12 @@ export function ProjectPage({
                 value={state.saved.project.targetState}
                 requirements={state.saved.project.engagement.requirements}
                 onSave={(value) => saveSection('targetState', value)}
+              />
+            )}
+            {section === 'analysis' && (
+              <AnalysisView
+                project={state.saved.project}
+                onSave={(value) => saveSection('analysis', value)}
               />
             )}
           </>
