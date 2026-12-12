@@ -1,0 +1,263 @@
+# Development backlog
+
+## Delivery approach
+
+The MVP is divided into work packages with independently testable outcomes. A work package is complete only when its acceptance criteria, tests, and documentation are satisfied.
+
+No work package authorizes committing, pushing, publishing, or deploying changes without an explicit user request.
+
+## WP00 — Product foundation
+
+**Status:** Draft complete; awaiting owner review.
+
+Deliverables:
+
+- product vision and boundary;
+- MVP scope;
+- functional and non-functional requirements;
+- assessment framework;
+- initial data model;
+- application architecture;
+- validation classification and candidate rules;
+- reporting and export requirements;
+- security and privacy baseline;
+- testing strategy;
+- roadmap and product decision record; and
+- repository instructions.
+
+Acceptance criteria:
+
+- Current state, target state, gap, and remediation are defined as distinct concepts.
+- Unknown information is not treated as automatic non-compliance.
+- The eight Azure Landing Zone design areas are represented.
+- Workload Well-Architected reviews are explicitly bounded.
+- The product is distinguished from Microsoft Azure Blueprints.
+- MVP inclusions and exclusions are unambiguous.
+- Open owner decisions are visible rather than silently assumed.
+
+## WP01 — Application foundation
+
+**Status:** Implemented and verified locally. The workflow is ready for its first GitHub Actions run.
+
+Outcome: a deployable static application shell and automated quality baseline.
+
+Scope:
+
+- React, TypeScript, and Vite setup;
+- accessible application shell and navigation;
+- static-host-compatible routing and base path;
+- lint, format, type-check, unit-test, and build scripts;
+- CI quality workflow;
+- error boundary and unavailable-storage handling;
+- initial design tokens and responsive layout; and
+- fictional placeholder content only.
+
+Acceptance criteria:
+
+- Production build works under a repository subpath.
+- Core routes work with keyboard navigation and browser refresh.
+- Quality scripts run locally and in CI.
+- No backend, telemetry, Azure SDK, or runtime secret is present.
+
+## WP02 — Project model and local persistence
+
+Outcome: users can create, save, reopen, duplicate, archive, delete, import, and export versioned projects.
+
+Scope:
+
+- `v1alpha1` JSON Schema;
+- domain entities and invariants;
+- IndexedDB repository adapter;
+- project dashboard;
+- safe JSON import and export;
+- size limits and validation errors;
+- migration infrastructure; and
+- round-trip tests.
+
+Acceptance criteria:
+
+- Authored data survives refresh and export/import.
+- Invalid imports cannot modify stored projects.
+- Unsupported future versions fail safely.
+- Destructive actions require explicit confirmation.
+
+## WP03 — Engagement context and current-state assessment
+
+Outcome: an assessor can record requirements and complete a partial, evidence-aware assessment.
+
+Scope:
+
+- assessment catalogue for all design areas;
+- engagement requirements and scope;
+- response, evidence, confidence, and review controls;
+- coverage and evidence-quality views;
+- unknown and not-applicable workflows; and
+- fictional brownfield fixture.
+
+Acceptance criteria:
+
+- Incomplete assessments save successfully.
+- Unknown, absent, partial, and not-applicable remain distinct.
+- Coverage and risk are not collapsed into one score.
+- Evidence metadata is retained and reportable.
+
+## WP04 — Target-state designer and decision register
+
+Outcome: an architect can define and review a target landing zone.
+
+Scope:
+
+- guided target decisions by design area;
+- management-group and subscription model;
+- platform capability and workload landing-zone model;
+- decision rationale, alternatives, and trade-offs;
+- requirements traceability;
+- unresolved-decision workflow; and
+- exception register.
+
+Acceptance criteria:
+
+- Target state never appears as an observed current state.
+- Topology invariants prevent multiple parents and cycles.
+- Exceptions record residual risk and review date.
+- The target can remain incomplete without corrupting the project.
+
+## WP05 — Validation and gap engine
+
+Outcome: the product produces deterministic, explainable results.
+
+Scope:
+
+- normalized fact model;
+- versioned ruleset;
+- schema, completeness, constraint, advisory, and cross-domain rules;
+- three-valued evaluation;
+- current-to-target correlation;
+- evidence, decision, implementation, and configuration gaps;
+- rule explanations and source metadata; and
+- comprehensive rule fixtures.
+
+Acceptance criteria:
+
+- Fixed inputs and ruleset produce identical results.
+- Unknown data normally produces evidence or coverage results.
+- Platform constraints and recommendations are visibly distinct.
+- Regeneration preserves authored dispositions and context.
+
+## WP06 — Architecture visualisation
+
+Outcome: users can understand the current, target, and changed topology.
+
+Scope:
+
+- library selection record;
+- management-group and subscription tree;
+- platform capability relationships;
+- state selector and difference view;
+- accessible structured alternative; and
+- export-ready diagram rendering.
+
+Acceptance criteria:
+
+- Diagrams are generated from the same domain model as forms.
+- State is always labelled and not conveyed only through colour.
+- Keyboard and text alternatives cover core information.
+- Large supported topologies remain usable.
+
+## WP07 — Findings and remediation planning
+
+Outcome: assessors can govern findings and create an implementation backlog.
+
+Scope:
+
+- finding triage and dispositions;
+- severity and confidence;
+- suppression and exception linkage;
+- remediation actions;
+- priorities, effort bands, dependencies, owners, and status;
+- evidence-gathering actions; and
+- backlog views and filters.
+
+Acceptance criteria:
+
+- Suppression requires a reason.
+- Priority is explainable and overridable with rationale.
+- The product does not invent owners, dates, cost, or effort.
+- Dependencies and many-to-many finding/action links persist.
+
+## WP08 — Reporting and exports
+
+Outcome: users can hand off a portable project, customer-readable report, decision register, and delivery backlog.
+
+Scope:
+
+- print-optimised report;
+- architecture visuals and alternatives;
+- CSV backlog with formula-injection defence;
+- decision-register export;
+- provenance and limitations;
+- stable JSON ordering where practical; and
+- report and export tests.
+
+Acceptance criteria:
+
+- Reports distinguish observation, aspiration, recommendation, and unknown.
+- Exports identify application, schema, catalogue, and ruleset versions.
+- Report generation introduces no unsupported claims.
+- CSV files open safely in common spreadsheet tools.
+
+## WP09 — Templates, hardening, and usability
+
+Outcome: the complete MVP is understandable and safe for a first-time user.
+
+Scope:
+
+- empty, greenfield, and brownfield starting profiles;
+- onboarding and contextual help;
+- accessibility review;
+- malicious-import testing;
+- responsive and supported-browser review;
+- performance and storage-limit handling;
+- privacy notice and vulnerability reporting; and
+- documentation alignment.
+
+Acceptance criteria:
+
+- A new user can complete the fictional brownfield journey.
+- Templates contain fictional data only.
+- Core workflows meet the agreed accessibility baseline.
+- Security and privacy release gates pass.
+
+## WP10 — Release readiness
+
+Outcome: evidence supports a decision on public v0.1 release.
+
+Scope:
+
+- independent functional and code review;
+- full fictional engagement rehearsal;
+- rules and source-link review;
+- licence and attribution review;
+- clean-room and sensitive-data review;
+- release documentation;
+- deployment rehearsal; and
+- known-limitations register.
+
+Acceptance criteria:
+
+- All v0.1 requirements are implemented or explicitly deferred.
+- Automated and manual release gates pass.
+- No customer, employer, secret, or proprietary data is present.
+- Licence and public-release approval are confirmed.
+- Product limitations and preview status are clear.
+
+## Deferred work packages
+
+- **WP11:** Optional read-only Azure discovery and evidence correlation.
+- **WP12:** Drift comparison and reassessment lifecycle.
+- **WP13:** IaC scaffolding and implementation-plan generation.
+- **WP14:** Controlled deployment, approvals, and audit.
+- **WP15:** Shared MSP Blueprint portfolio integrations.
+
+Each deferred package requires a new scope and security review before implementation.
+
