@@ -159,11 +159,34 @@ export function availableParents(
   );
 }
 
-export function targetIssue(
-  target: TargetState,
-  requirementIds: ReadonlySet<string>,
-): string | undefined {
-  const nodes = new Map(target.topology.nodes.map((node) => [node.id, node]));
+export function placeComponent<T extends TargetNode>(
+  topology: { nodes: T[]; relationships: ParentRelationship[] },
+  node: T,
+  parentId: string,
+): { nodes: T[]; relationships: ParentRelationship[] } {
+  const oldLink = topology.relationships.find(
+    (link) => link.childId === node.id,
+  );
+  const relationships = topology.relationships.filter(
+    (link) => link.childId !== node.id,
+  );
+  if (parentId)
+    relationships.push({
+      id: oldLink?.id ?? crypto.randomUUID(),
+      kind: 'parent',
+      parentId,
+      childId: node.id,
+    });
+  return {
+    nodes: topology.nodes.some(({ id }) => id === node.id)
+      ? topology.nodes.map((record) => (record.id === node.id ? node : record))
+      : [...topology.nodes, node],
+    relationships,
+  };
+}
+
+export function topologyIssue(topology: TargetTopology): string | undefined {
+  const nodes = new Map(topology.nodes.map((node) => [node.id, node]));
   const parents = new Map<string, string>();
 
   for (const node of nodes.values()) {
@@ -171,20 +194,27 @@ export function targetIssue(
       return 'Set a purpose for each subscription and leave subscription purpose empty on other components.';
     }
   }
-  for (const link of target.topology.relationships) {
+  for (const link of topology.relationships) {
     const parent = nodes.get(link.parentId);
     const child = nodes.get(link.childId);
     if (!parent || !child)
-      return 'A target relationship refers to a missing component.';
+      return 'A parent relationship refers to a missing component.';
     if (!parentKinds[child.kind].includes(parent.kind))
-      return 'This target component cannot be placed under that type of parent.';
-    if (parents.has(child.id))
-      return 'A target component can have only one parent.';
+      return 'This component cannot be placed under that type of parent.';
+    if (parents.has(child.id)) return 'A component can have only one parent.';
     parents.set(child.id, parent.id);
   }
   if (hasCycle(parents))
-    return 'A target component cannot be placed under itself or one of its descendants.';
+    return 'A component cannot be placed under itself or one of its descendants.';
+}
 
+export function targetIssue(
+  target: TargetState,
+  requirementIds: ReadonlySet<string>,
+): string | undefined {
+  const issue = topologyIssue(target.topology);
+  if (issue) return issue;
+  const nodes = new Map(target.topology.nodes.map((node) => [node.id, node]));
   const decisions = new Map(
     target.designDecisions.map((decision) => [decision.id, decision]),
   );

@@ -4,13 +4,13 @@
 
 The project model must preserve the difference between authored evidence, authored decisions, and derived results. It must also support deterministic regeneration of findings and explicit migration between schema versions.
 
-The current exported-project schema identifier is:
+The current exported-project schema uses this identifier.
 
 ```text
-urn:msp-azure-blueprint:project:v1alpha4
+urn:msp-azure-blueprint:project:v1alpha5
 ```
 
-The [WP05 JSON Schema](../src/projects/project.v1alpha4.schema.json) adds comparison links, manual gaps, result reviews, and the evaluation date. It reuses the earlier schemas from [WP04](../src/projects/project.v1alpha3.schema.json), [WP03](../src/projects/project.v1alpha2.schema.json), and [WP02](../src/projects/project.v1alpha1.schema.json). External validators register all four schemas. Current-state topology, governed findings, and remediation remain reserved for later work packages.
+WP06 adds current-state topology and authored architecture mappings. External validators register all five schema versions. [WP06](../src/projects/project.v1alpha5.schema.json) · [WP05](../src/projects/project.v1alpha4.schema.json) · [WP04](../src/projects/project.v1alpha3.schema.json) · [WP03](../src/projects/project.v1alpha2.schema.json) · [WP02](../src/projects/project.v1alpha1.schema.json)
 
 ## Aggregate structure
 
@@ -31,6 +31,8 @@ Project
 │   ├── designDecisions
 │   ├── topology
 │   └── exceptions
+├── architecture
+│   └── mappings
 ├── analysis
 │   ├── comparisons
 │   ├── manualGaps
@@ -116,7 +118,7 @@ The schema must prohibit dedicated fields for credentials or secrets. Free-text 
 
 ### Architecture node
 
-Represents an element in a planned topology. WP04 records these nodes in `targetState`.
+Represents a component in the current estate or proposed topology. Each component belongs to one state and has its own identifier.
 
 Initial node types:
 
@@ -127,13 +129,17 @@ Initial node types:
 - workload landing zone; and
 - external connectivity domain.
 
-Each node has exactly one state container. Current and target nodes may share a logical correlation identifier but must not share mutable instances.
+Current components record an observation status of `unknown`, `reported`, `documented`, or `observed`. Documented and manually observed components require at least one link to the project's evidence register. Target components record design intent.
 
 ### Architecture relationship
 
-WP04 models parent placement as a relationship with a stable ID, parent node ID, and child node ID. A component can be left unplaced while the design is in progress.
+Both states model parent placement with a relationship that records a stable ID, parent node ID, and child node ID within one topology. A current component can have an unknown parent. A target component can remain unplaced while design is in progress.
 
 A node has at most one parent. Tenant roots have no parent, and parent links cannot form cycles. Management groups and subscriptions can be placed under the tenant root or a management group. Shared capabilities, workload landing zones, and external connectivity use a subscription as their anchor in the design. The logical anchor shows where the component fits into the proposal. See [Microsoft management groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview) and [Azure landing zones](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/), reviewed 12 December 2026.
+
+### Architecture mapping
+
+An assessor uses `match` to link a current and target component of the same type, `add` to mark a target component as a planned addition, or `retire` to mark a current component as a planned retirement. Each component can appear in one mapping. Mappings can carry a note. The application derives change labels from these links, the recorded observations, and parent placement. An unmapped component needs a mapping. Unknown placement or missing parent correlation can leave a match pending confirmation.
 
 ### Design decision
 
@@ -243,6 +249,9 @@ Fields include:
 | Assessment responses | User-authored | Never overwritten. |
 | Evidence references | User-authored | Never overwritten. |
 | Target decisions | User-authored | Never overwritten. |
+| Current and target topology | User-authored | Never overwritten. |
+| Architecture mappings | User-authored | Never overwritten. |
+| Architecture views | Derived | Rebuilt from topology, evidence, and mappings. |
 | Rule results | Derived | Replaced for the evaluated ruleset. |
 | Candidate gaps | Derived or manual | Derived gaps replaced; manual gaps retained. |
 | Finding context and disposition | User-authored | Retained when source result is regenerated. |
@@ -255,15 +264,15 @@ Fields include:
 - Store timestamps in UTC using ISO 8601.
 - Store a separate local date when an engagement decision is date-based rather than time-based.
 - Never derive audit claims from browser timestamps alone.
-- A duplicate or imported copy receives new project and record identifiers and new project timestamps. References are remapped for evidence, topology, requirements, decisions, exceptions, and reviews anchored to copied records. `provenance.originProjectId` records the first known project in the copy chain.
+- A duplicate or imported copy receives new project and record identifiers and new project timestamps. The copy remaps evidence links, both hierarchies, architecture mapping endpoints, requirements, decisions, exceptions, and reviews anchored to copied records. `provenance.originProjectId` records the first known project in the copy chain.
 - `provenance.rulesetVersion` is `null` when the project has never been evaluated.
 
 ## Minimal illustrative export
 
 ```json
 {
-  "schema": "urn:msp-azure-blueprint:project:v1alpha4",
-  "schemaVersion": "v1alpha4",
+  "schema": "urn:msp-azure-blueprint:project:v1alpha5",
+  "schemaVersion": "v1alpha5",
   "metadata": {
     "id": "c0f2cf9a-7df5-41d6-940f-e4ab9229f7bd",
     "name": "Fictional Contoso landing-zone review",
@@ -289,6 +298,7 @@ Fields include:
     "topology": { "nodes": [], "relationships": [] },
     "exceptions": []
   },
+  "architecture": { "mappings": [] },
   "analysis": {
     "comparisons": [],
     "manualGaps": [],
@@ -299,7 +309,7 @@ Fields include:
   "remediation": { "actions": [] },
   "provenance": {
     "applicationVersion": "0.1.0-alpha.1",
-    "schemaVersion": "v1alpha4",
+    "schemaVersion": "v1alpha5",
     "catalogueVersion": "1.0.0",
     "rulesetVersion": null
   }
@@ -315,4 +325,5 @@ Fields include:
 - Migration warnings are shown and included in an optional migration log.
 - Once a public stable schema is declared, breaking changes require a new schema version and documented support window.
 - WP05 reads all three earlier formats through their original validators. Migration preserves project IDs, engagement, assessment, and target data. It initialises the authored analysis registers. An assessor can then create explicit comparisons. The next save writes the current format.
+- WP06 migrates `v1alpha4` projects to `v1alpha5` with empty current topology and mapping registers. The existing target design and analysis inputs carry forward. The next save writes `v1alpha5`.
 

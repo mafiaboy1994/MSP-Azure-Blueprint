@@ -317,14 +317,21 @@ describe('authored analysis and compatibility', () => {
   it('migrates WP04 without inferring comparisons or dropping existing target data', () => {
     const project = fictionalProject();
     const wp04 = {
-      ...project,
+      metadata: project.metadata,
+      engagement: project.engagement,
+      targetState: project.targetState,
+      remediation: project.remediation,
+      currentState: {
+        ...project.currentState,
+        topology: { nodes: [], relationships: [] },
+      },
       schema: 'urn:msp-azure-blueprint:project:v1alpha3',
       schemaVersion: 'v1alpha3',
       provenance: { ...project.provenance, schemaVersion: 'v1alpha3' },
       analysis: { ruleResults: [], gaps: [], findings: [] },
     };
     const migrated = readVersionedProject(wp04);
-    expect(migrated.schemaVersion).toBe('v1alpha4');
+    expect(migrated.schemaVersion).toBe('v1alpha5');
     expect(migrated.targetState).toEqual(wp04.targetState);
     expect(migrated.currentState).toEqual(wp04.currentState);
     expect(migrated.analysis.comparisons).toEqual([]);

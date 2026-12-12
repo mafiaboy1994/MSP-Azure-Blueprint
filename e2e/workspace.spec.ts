@@ -69,6 +69,10 @@ test('the example stays usable when IndexedDB is blocked', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText(
     'Browser storage is unavailable',
   );
+  await page.getByRole('link', { name: 'Continue to architecture' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Architecture' }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Continue to gap analysis' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Gap analysis' }),

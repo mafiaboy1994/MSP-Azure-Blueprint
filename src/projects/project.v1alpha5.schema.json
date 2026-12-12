@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:msp-azure-blueprint:project:v1alpha5",
+  "title": "MSP Azure Blueprint project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schemaVersion",
+    "metadata",
+    "engagement",
+    "currentState",
+    "targetState",
+    "analysis",
+    "architecture",
+    "remediation",
+    "provenance"
+  ],
+  "properties": {
+    "schema": { "const": "urn:msp-azure-blueprint:project:v1alpha5" },
+    "schemaVersion": { "const": "v1alpha5" },
+    "metadata": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/metadata"
+    },
+    "engagement": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/properties/engagement"
+    },
+    "targetState": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha3#/properties/targetState"
+    },
+    "analysis": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha4#/properties/analysis"
+    },
+    "remediation": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/remediation"
+    },
+    "currentState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assessmentResponses", "evidenceReferences", "topology"],
+      "properties": {
+        "assessmentResponses": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/properties/currentState/properties/assessmentResponses"
+        },
+        "evidenceReferences": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/properties/currentState/properties/evidenceReferences"
+        },
+        "topology": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nodes", "relationships"],
+          "properties": {
+            "nodes": {
+              "type": "array",
+              "maxItems": 240,
+              "items": { "$ref": "#/$defs/currentNode" }
+            },
+            "relationships": {
+              "$ref": "urn:msp-azure-blueprint:project:v1alpha3#/properties/targetState/properties/topology/properties/relationships"
+            }
+          }
+        }
+      }
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mappings"],
+      "properties": {
+        "mappings": {
+          "type": "array",
+          "maxItems": 480,
+          "items": { "$ref": "#/$defs/mapping" }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicationVersion",
+        "schemaVersion",
+        "catalogueVersion",
+        "rulesetVersion"
+      ],
+      "properties": {
+        "applicationVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "schemaVersion": { "const": "v1alpha5" },
+        "catalogueVersion": { "const": "1.0.0" },
+        "rulesetVersion": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "originProjectId": { "$ref": "#/$defs/id" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/$defs/id" },
+    "nullableId": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/id" }] },
+    "note": { "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/note" },
+    "currentNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "purpose",
+        "owner",
+        "subscriptionRole",
+        "observation",
+        "evidenceIds"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha3#/$defs/node/properties/kind"
+        },
+        "name": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/requiredLabel"
+        },
+        "purpose": { "$ref": "#/$defs/note" },
+        "owner": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/label"
+        },
+        "subscriptionRole": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha3#/$defs/node/properties/subscriptionRole"
+        },
+        "observation": {
+          "enum": ["unknown", "reported", "documented", "observed"]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "maxItems": 60,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "intention", "currentId", "targetId", "note"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "intention": { "enum": ["match", "add", "retire"] },
+        "currentId": { "$ref": "#/$defs/nullableId" },
+        "targetId": { "$ref": "#/$defs/nullableId" },
+        "note": { "$ref": "#/$defs/note" }
+      }
+    }
+  }
+}

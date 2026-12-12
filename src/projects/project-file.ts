@@ -6,13 +6,15 @@ import {
   suppressibleKey,
 } from '../analysis/analysis';
 import { assessmentItems, CATALOGUE_VERSION } from '../assessment/catalogue';
-import { targetIssue } from '../target/target';
+import { architectureIssue } from '../architecture/architecture';
+import { targetIssue, topologyIssue } from '../target/target';
 import { PROJECT_SCHEMA, PROJECT_VERSION } from './project';
 import type { Project } from './project';
 import legacySchema from './project.v1alpha1.schema.json' with { type: 'json' };
 import assessmentSchema from './project.v1alpha2.schema.json' with { type: 'json' };
 import targetSchema from './project.v1alpha3.schema.json' with { type: 'json' };
-import schema from './project.v1alpha4.schema.json' with { type: 'json' };
+import analysisSchema from './project.v1alpha4.schema.json' with { type: 'json' };
+import schema from './project.v1alpha5.schema.json' with { type: 'json' };
 
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const PROJECT_SIZE_LABEL = '1 MiB';
@@ -29,9 +31,14 @@ assessmentValidator.addSchema(legacySchema as Schema);
 const targetValidator = new Validator(targetSchema as Schema, '2020-12');
 targetValidator.addSchema(legacySchema as Schema);
 targetValidator.addSchema(assessmentSchema as Schema);
+const analysisValidator = new Validator(analysisSchema as Schema, '2020-12');
+analysisValidator.addSchema(legacySchema as Schema);
+analysisValidator.addSchema(assessmentSchema as Schema);
+analysisValidator.addSchema(targetSchema as Schema);
 validator.addSchema(legacySchema as Schema);
 validator.addSchema(assessmentSchema as Schema);
 validator.addSchema(targetSchema as Schema);
+validator.addSchema(analysisSchema as Schema);
 
 type Document = Record<string, unknown>;
 type Migration = { to: string; transform: (input: Document) => Document };
@@ -86,7 +93,7 @@ const migrations = new Map<string, Migration>([
   [
     'v1alpha3',
     {
-      to: PROJECT_VERSION,
+      to: 'v1alpha4',
       transform: (input) => {
         if (!targetValidator.validate(input).valid) {
           throw new ProjectFileError(
@@ -95,9 +102,32 @@ const migrations = new Map<string, Migration>([
         }
         return {
           ...input,
+          schema: analysisSchema.$id,
+          schemaVersion: 'v1alpha4',
+          analysis: emptyAnalysis(),
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: 'v1alpha4',
+          },
+        };
+      },
+    },
+  ],
+  [
+    'v1alpha4',
+    {
+      to: PROJECT_VERSION,
+      transform: (input) => {
+        if (!analysisValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha4 schema.',
+          );
+        }
+        return {
+          ...input,
           schema: PROJECT_SCHEMA,
           schemaVersion: PROJECT_VERSION,
-          analysis: emptyAnalysis(),
+          architecture: { mappings: [] },
           provenance: {
             ...(input.provenance as Document),
             schemaVersion: PROJECT_VERSION,
@@ -162,7 +192,8 @@ export function validateProject(input: unknown): Project {
 }
 
 function validateAuthoredRecords(project: Project): void {
-  const { engagement, currentState, targetState, analysis } = project;
+  const { engagement, currentState, targetState, analysis, architecture } =
+    project;
   const records = [
     ...engagement.requirements,
     ...engagement.stakeholders,
@@ -170,12 +201,15 @@ function validateAuthoredRecords(project: Project): void {
     ...engagement.scope,
     ...currentState.assessmentResponses,
     ...currentState.evidenceReferences,
+    ...currentState.topology.nodes,
+    ...currentState.topology.relationships,
     ...targetState.topology.nodes,
     ...targetState.topology.relationships,
     ...targetState.designDecisions,
     ...targetState.exceptions,
     ...analysis.comparisons,
     ...analysis.manualGaps,
+    ...architecture.mappings,
   ];
   const ids = new Set([project.metadata.id.toLowerCase()]);
   for (const { id } of records) {
@@ -255,6 +289,15 @@ function validateAuthoredRecords(project: Project): void {
     new Set(engagement.requirements.map(({ id }) => id)),
   );
   if (issue) throw new ProjectFileError(issue);
+  const currentIssue = topologyIssue(currentState.topology);
+  if (currentIssue) throw new ProjectFileError(currentIssue);
+  const mappingIssue = architectureIssue(
+    currentState.topology,
+    targetState.topology,
+    architecture,
+    evidenceIds,
+  );
+  if (mappingIssue) throw new ProjectFileError(mappingIssue);
   validateAnalysis(project);
 }
 

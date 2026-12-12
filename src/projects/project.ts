@@ -2,12 +2,13 @@ import appPackage from '../../package.json' with { type: 'json' };
 import schema from './project.v1alpha1.schema.json' with { type: 'json' };
 import { emptyAnalysis, RULESET_VERSION } from '../analysis/analysis';
 import type { ProjectAnalysis } from '../analysis/analysis';
+import type { ArchitectureDesign } from '../architecture/architecture';
 import { CATALOGUE_VERSION } from '../assessment/catalogue';
 import type { CurrentState } from '../assessment/assessment';
 import type { Engagement } from '../engagement/engagement';
 import type { TargetState } from '../target/target';
 
-export const PROJECT_VERSION = 'v1alpha4';
+export const PROJECT_VERSION = 'v1alpha5';
 export const PROJECT_SCHEMA =
   'urn:msp-azure-blueprint:project:' + PROJECT_VERSION;
 export const MAX_PROJECT_NAME =
@@ -48,6 +49,7 @@ export interface Project {
   engagement: Engagement;
   currentState: CurrentState;
   targetState: TargetState;
+  architecture: ArchitectureDesign;
   analysis: ProjectAnalysis;
   remediation: { actions: [] };
   provenance: {
@@ -94,6 +96,7 @@ export function newProject(details: ProjectDetails): Project {
       exceptions: [],
     },
     analysis: emptyAnalysis(),
+    architecture: { mappings: [] },
     remediation: { actions: [] },
     provenance: {
       applicationVersion: appPackage.version,
@@ -122,12 +125,15 @@ export function copyProject(source: Project, duplicate = false): Project {
     ...copy.engagement.scope,
     ...copy.currentState.assessmentResponses,
     ...copy.currentState.evidenceReferences,
+    ...copy.currentState.topology.nodes,
+    ...copy.currentState.topology.relationships,
     ...copy.targetState.topology.nodes,
     ...copy.targetState.topology.relationships,
     ...copy.targetState.designDecisions,
     ...copy.targetState.exceptions,
     ...copy.analysis.comparisons,
     ...copy.analysis.manualGaps,
+    ...copy.architecture.mappings,
   ];
   for (const entity of entities) {
     const id = crypto.randomUUID();
@@ -142,7 +148,13 @@ export function copyProject(source: Project, duplicate = false): Project {
   for (const response of copy.currentState.assessmentResponses) {
     response.evidenceIds = response.evidenceIds.map(remap);
   }
-  for (const link of copy.targetState.topology.relationships) {
+  for (const node of copy.currentState.topology.nodes) {
+    node.evidenceIds = node.evidenceIds.map(remap);
+  }
+  for (const link of [
+    ...copy.currentState.topology.relationships,
+    ...copy.targetState.topology.relationships,
+  ]) {
     link.parentId = remap(link.parentId);
     link.childId = remap(link.childId);
   }
@@ -168,6 +180,10 @@ export function copyProject(source: Project, duplicate = false): Project {
     const id = idMap.get(review.key.slice(separator));
     if (id) review.key = review.key.slice(0, separator) + id;
     if (review.exceptionId) review.exceptionId = remap(review.exceptionId);
+  }
+  for (const mapping of copy.architecture.mappings) {
+    if (mapping.currentId) mapping.currentId = remap(mapping.currentId);
+    if (mapping.targetId) mapping.targetId = remap(mapping.targetId);
   }
 
   if (duplicate) {
@@ -213,7 +229,7 @@ export function setProjectArchived(
 }
 
 export type EditableProjectSection =
-  'engagement' | 'currentState' | 'targetState' | 'analysis';
+  'engagement' | 'currentState' | 'targetState' | 'analysis' | 'architecture';
 
 export function editProjectSection<K extends EditableProjectSection>(
   project: Project,

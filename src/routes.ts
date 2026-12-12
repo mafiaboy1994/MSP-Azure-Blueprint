@@ -9,6 +9,7 @@ export const projectsRoute = {
 export const workflowRoutes = [
   { id: 'current-state', path: '/current-state', label: 'Current state' },
   { id: 'target-state', path: '/target-state', label: 'Target state' },
+  { id: 'architecture', path: '/architecture', label: 'Architecture' },
   { id: 'gap-analysis', path: '/gap-analysis', label: 'Gap analysis' },
   { id: 'remediation', path: '/remediation', label: 'Remediation' },
   { id: 'reports', path: '/reports', label: 'Reports and exports' },
@@ -40,6 +41,7 @@ export const projectSections = {
   engagement: 'Engagement',
   assessment: 'Current state',
   target: 'Target state',
+  architecture: 'Architecture',
   analysis: 'Gap analysis',
 } as const;
 
@@ -67,6 +69,7 @@ export function projectLocationFromHash(
     section === 'engagement' ||
     section === 'assessment' ||
     section === 'target' ||
+    section === 'architecture' ||
     section === 'analysis'
   )
     return { id, section };

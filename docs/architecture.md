@@ -13,6 +13,7 @@ User interface
 ├── Project workspace
 ├── Current-state assessment
 ├── Target-state designer
+├── Architecture visualisation
 ├── Gap and findings review
 ├── Remediation backlog
 └── Reports and exports
@@ -52,7 +53,7 @@ Dependencies point inward. The domain core must not depend on React, IndexedDB, 
 | Component tests | React Testing Library |
 | End-to-end tests | Playwright |
 | Accessibility | Automated checks plus keyboard and screen-reader-oriented review |
-| Diagrams | A library selected during WP06; model remains library-neutral |
+| Diagrams | React and semantic HTML with CSS layout and print styles |
 
 Package selections beyond React, TypeScript, and Vite remain implementation decisions and should be justified against bundle size, maintenance, accessibility, licence, and static-host compatibility.
 
@@ -143,6 +144,8 @@ WP03 migrates WP02 projects as they are read. The IndexedDB key and revision sch
 WP04 adds a second migration from `v1alpha2` to `v1alpha3`. The target designer saves through the same revision-checked update path. Project validation checks target hierarchy and register references before committing an IndexedDB write or saving an imported copy.
 
 WP05 migrates to `v1alpha4` and saves authored analysis inputs through the same revision-checked path. The app normalises project facts and derives rules and gaps in the browser. It saves the chosen evaluation date and ruleset version with comparisons, manual gaps, and reviews. Exports carry the inputs needed to reproduce the result. Dedicated reporting remains a later work package.
+
+WP06 migrates to `v1alpha5` and saves observed topology and component mappings through the same revision check. A pure projection builds Current, Target, and Changes from the saved records. The diagrams and tables share that projection. The print view renders all branches of the selected view, including those collapsed on screen. [Architecture rendering decision](decisions/0005-architecture-projection-and-print.md)
 
 ## Static-hosting constraints
 

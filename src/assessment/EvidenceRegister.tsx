@@ -49,6 +49,22 @@ export function EvidenceRegister({
             const linked = value.assessmentResponses.filter((answer) =>
               answer.evidenceIds.includes(record.id),
             ).length;
+            const linkedComponents = value.topology.nodes.filter((node) =>
+              node.evidenceIds.includes(record.id),
+            ).length;
+            const usage = [
+              linked > 0
+                ? linked + (linked === 1 ? ' answer' : ' answers')
+                : '',
+              linkedComponents > 0
+                ? linkedComponents +
+                  (linkedComponents === 1
+                    ? ' current component'
+                    : ' current components')
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' and ');
             return (
               <li key={record.id}>
                 <div>
@@ -104,10 +120,9 @@ export function EvidenceRegister({
                       )}
                     </details>
                   )}
-                  {linked > 0 && (
+                  {usage && (
                     <p className="project-muted">
-                      Linked to {linked} {linked === 1 ? 'answer' : 'answers'}.
-                      Unlink before removing.
+                      Linked to {usage}. Unlink before removing.
                     </p>
                   )}
                 </div>
@@ -124,7 +139,7 @@ export function EvidenceRegister({
                     className="record-action"
                     type="button"
                     aria-label={'Remove evidence ' + record.title}
-                    disabled={linked > 0}
+                    disabled={Boolean(usage)}
                     onClick={() => setRemoving(record)}
                   >
                     Remove

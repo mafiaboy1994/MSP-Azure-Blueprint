@@ -10,6 +10,7 @@ import {
   routeHref,
   routes,
 } from './routes';
+import type { ProjectSection, Route } from './routes';
 import { projectStorageAvailable } from './storage';
 
 function subscribeToHash(onChange: () => void) {
@@ -21,6 +22,13 @@ function readHash() {
   return window.location.hash;
 }
 
+const projectNavigation: Partial<Record<Route['id'], ProjectSection>> = {
+  'current-state': 'assessment',
+  'target-state': 'target',
+  architecture: 'architecture',
+  'gap-analysis': 'analysis',
+};
+
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const route = routeFromHash(hash);
@@ -28,14 +36,10 @@ export function App() {
   const title = project
     ? projectSections[project.section]
     : (route?.label ?? 'Page not found');
-  const activeNavigation =
-    project?.section === 'assessment'
-      ? 'current-state'
-      : project?.section === 'target'
-        ? 'target-state'
-        : project?.section === 'analysis'
-          ? 'gap-analysis'
-          : route?.id;
+  const activeNavigation = project
+    ? (routes.find((item) => projectNavigation[item.id] === project.section)
+        ?.id ?? route?.id)
+    : route?.id;
   const main = useRef<HTMLElement>(null);
   const previousHash = useRef(hash);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
@@ -83,13 +87,9 @@ export function App() {
               <li key={item.id}>
                 <a
                   href={
-                    project && item.id === 'current-state'
-                      ? projectHref(project.id, 'assessment')
-                      : project && item.id === 'target-state'
-                        ? projectHref(project.id, 'target')
-                        : project && item.id === 'gap-analysis'
-                          ? projectHref(project.id, 'analysis')
-                          : routeHref(item)
+                    project && projectNavigation[item.id]
+                      ? projectHref(project.id, projectNavigation[item.id])
+                      : routeHref(item)
                   }
                   aria-current={
                     activeNavigation === item.id ? 'page' : undefined

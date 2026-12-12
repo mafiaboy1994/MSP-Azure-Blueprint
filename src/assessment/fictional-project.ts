@@ -1,5 +1,10 @@
 import { newProject } from '../projects/project';
 import type { Project } from '../projects/project';
+import type {
+  ArchitectureDesign,
+  CurrentComponent,
+  CurrentTopology,
+} from '../architecture/architecture';
 import type { TargetNode, TargetState } from '../target/target';
 import { CATALOGUE_VERSION } from './catalogue';
 import type { AssessmentResponse } from './assessment';
@@ -14,6 +19,10 @@ export function fictionalProject(): Project {
   const evidenceId = crypto.randomUUID();
   const requirementId = crypto.randomUUID();
   const targetState = fictionalTarget(requirementId);
+  const { topology, architecture } = fictionalArchitecture(
+    targetState,
+    evidenceId,
+  );
   const separationDecision = targetState.designDecisions.find(
     (decision) => decision.designArea === 'organisation',
   );
@@ -111,6 +120,7 @@ export function fictionalProject(): Project {
     },
     currentState: {
       ...project.currentState,
+      topology,
       assessmentResponses: responses,
       evidenceReferences: [
         {
@@ -128,6 +138,7 @@ export function fictionalProject(): Project {
       ],
     },
     targetState,
+    architecture,
     analysis: {
       ...project.analysis,
       comparisons: [
@@ -146,6 +157,102 @@ export function fictionalProject(): Project {
           method: 'configuration',
           currentValue: '',
           targetValue: '',
+        },
+      ],
+    },
+  };
+}
+
+function fictionalArchitecture(
+  target: TargetState,
+  evidenceId: string,
+): { topology: CurrentTopology; architecture: ArchitectureDesign } {
+  function planned(name: string) {
+    const found = target.topology.nodes.find((node) => node.name === name);
+    if (!found)
+      throw new Error('The fictional architecture needs ' + name + '.');
+    return found;
+  }
+  function recorded(name: string, currentName = name): CurrentComponent {
+    return {
+      ...planned(name),
+      id: crypto.randomUUID(),
+      name: currentName,
+      observation: 'reported',
+      evidenceIds: [evidenceId],
+    };
+  }
+  const root = recorded('Northwind tenant root');
+  const group = recorded('Workloads', 'Existing workloads');
+  const subscription = recorded(
+    'Production workloads',
+    'Shared orders and test',
+  );
+  const orders = recorded('Order processing');
+  const oldLink: CurrentComponent = {
+    id: crypto.randomUUID(),
+    kind: 'externalConnectivity',
+    name: 'Legacy workshop connection',
+    purpose: 'Fictional connection scheduled for retirement.',
+    owner: 'Sample platform team',
+    subscriptionRole: null,
+    observation: 'reported',
+    evidenceIds: [evidenceId],
+  };
+  const unknownLink: CurrentComponent = {
+    ...oldLink,
+    id: crypto.randomUUID(),
+    name: 'Partner handoff',
+    purpose: '',
+    owner: '',
+    observation: 'unknown',
+    evidenceIds: [],
+  };
+  const placements = [
+    [root, group],
+    [root, subscription],
+    [subscription, orders],
+    [subscription, oldLink],
+  ] as const;
+  const pairs = [
+    [root, 'Northwind tenant root'],
+    [group, 'Workloads'],
+    [subscription, 'Production workloads'],
+    [orders, 'Order processing'],
+  ] as const;
+
+  return {
+    topology: {
+      nodes: [root, group, subscription, orders, oldLink, unknownLink],
+      relationships: placements.map(([parent, child]) => ({
+        id: crypto.randomUUID(),
+        kind: 'parent',
+        parentId: parent.id,
+        childId: child.id,
+      })),
+    },
+    architecture: {
+      mappings: [
+        ...pairs.map(([before, name]) => ({
+          id: crypto.randomUUID(),
+          intention: 'match' as const,
+          currentId: before.id,
+          targetId: planned(name).id,
+          note: '',
+        })),
+        {
+          id: crypto.randomUUID(),
+          intention: 'add',
+          currentId: null,
+          targetId: planned('Test workloads').id,
+          note: 'Provision a separate home for test workloads.',
+        },
+        {
+          id: crypto.randomUUID(),
+          intention: 'retire',
+          currentId: oldLink.id,
+          targetId: null,
+          note: 'Retire the old connection after the transition.',
         },
       ],
     },

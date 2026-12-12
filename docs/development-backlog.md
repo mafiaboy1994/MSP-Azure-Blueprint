@@ -154,11 +154,13 @@ Acceptance criteria:
 
 ## WP06 — Architecture visualisation
 
+**Status:** Implemented and verified locally.
+
 Outcome: users can understand the current, target, and changed topology.
 
 Scope:
 
-- library selection record;
+- [rendering technology decision](decisions/0005-architecture-projection-and-print.md);
 - management-group and subscription tree;
 - platform capability relationships;
 - state selector and difference view;

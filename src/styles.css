@@ -633,6 +633,191 @@ main:focus-visible {
   padding: 0;
 }
 
+.architecture-panel {
+  border-inline-start: 0.28rem solid #226d75;
+}
+
+.architecture-workspace {
+  min-width: 0;
+}
+
+.architecture-toolbar,
+.diagram-node {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.architecture-editor .evidence-details {
+  margin-top: 0.75rem;
+}
+
+.architecture-screen {
+  min-width: 0;
+}
+
+.architecture-screen > h2 {
+  margin-bottom: 0.7rem;
+}
+
+.diagram-group-title {
+  margin: 0.85rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+.architecture-diagram,
+.architecture-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diagram-row {
+  padding: 0.28rem 0 0.28rem 0.65rem;
+  border-inline-start: 1px solid #91a8bd;
+}
+
+.diagram-node,
+.architecture-pair-side {
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: #f6f9fc;
+  overflow-wrap: anywhere;
+}
+
+.diagram-node > div:first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.diagram-kind {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.diagram-name {
+  font-weight: 700;
+}
+
+.diagram-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.architecture-changes > li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.architecture-change-status {
+  margin-bottom: 0.45rem;
+}
+
+.architecture-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
+}
+
+.architecture-pair-side.current {
+  border-inline-start: 0.2rem solid #386071;
+}
+
+.architecture-pair-side.target {
+  border-inline-start: 0.2rem solid #145fa8;
+}
+
+.architecture-table-wrap {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.architecture-table-wrap:focus-visible {
+  outline: 0.15rem solid var(--focus);
+  outline-offset: -0.15rem;
+}
+
+.architecture-table {
+  width: 100%;
+  min-width: 32rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  table-layout: fixed;
+}
+
+.architecture-table th,
+.architecture-table td {
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.architecture-table thead {
+  background: #e9f1f9;
+}
+
+.architecture-table small,
+.architecture-observation {
+  display: block;
+  color: var(--muted);
+}
+
+.architecture-print {
+  display: none;
+}
+
+@media print {
+  .app-shell:has(.architecture-workspace) {
+    display: block;
+    min-height: 0;
+    background: #fff;
+  }
+
+  .app-shell:has(.architecture-workspace)
+    :is(
+      .sidebar,
+      .skip-link,
+      .project-back,
+      .project-section-nav,
+      .authoring-notice
+    ),
+  .architecture-workspace
+    :is(.architecture-toolbar, .architecture-editor, .architecture-screen) {
+    display: none;
+  }
+
+  .app-shell:has(.architecture-workspace) .main-content {
+    padding: 0;
+  }
+
+  .architecture-print {
+    display: block;
+  }
+
+  .architecture-print .architecture-table-wrap {
+    overflow: visible;
+  }
+
+  .architecture-print .architecture-table {
+    min-width: 0;
+  }
+
+  .architecture-print :is(.diagram-row, tr) {
+    break-inside: avoid;
+  }
+}
+
 .authoring-stack,
 .authoring-grid,
 .assessment-grid {

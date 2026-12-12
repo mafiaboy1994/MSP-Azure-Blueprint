@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnalysisView } from '../analysis/AnalysisView';
+import { ArchitectureView } from '../architecture/ArchitectureView';
 import { AssessmentView } from '../assessment/AssessmentView';
 import { EngagementView } from '../engagement/EngagementView';
 import { TargetView } from '../target/TargetView';
@@ -43,6 +44,8 @@ const sectionDescriptions = {
     'Record what you know about the estate and the evidence behind each answer.',
   target:
     'Design the proposed landing zone and record the decisions and exceptions behind it.',
+  architecture:
+    'View the recorded Azure hierarchy, the proposed landing zone, and the changes between them.',
   analysis:
     'Compare current and target states, check the proposal, and record your review.',
 };
@@ -51,6 +54,7 @@ const saveMessages: Record<EditableProjectSection, string> = {
   engagement: 'Engagement saved.',
   currentState: 'Current state saved.',
   targetState: 'Target state saved.',
+  architecture: 'Architecture mappings saved.',
   analysis: 'Analysis saved.',
 };
 
@@ -150,7 +154,27 @@ export function ProjectPage({
               <TargetView
                 value={state.saved.project.targetState}
                 requirements={state.saved.project.engagement.requirements}
+                mappedNodeIds={
+                  new Set(
+                    state.saved.project.architecture.mappings.flatMap(
+                      ({ targetId }) => (targetId ? [targetId] : []),
+                    ),
+                  )
+                }
                 onSave={(value) => saveSection('targetState', value)}
+              />
+            )}
+            {section === 'architecture' && (
+              <ArchitectureView
+                project={state.saved.project}
+                onSaveCurrent={(topology) => {
+                  if (state.status !== 'ready') return Promise.resolve();
+                  return saveSection('currentState', {
+                    ...state.saved.project.currentState,
+                    topology,
+                  });
+                }}
+                onSaveMappings={(value) => saveSection('architecture', value)}
               />
             )}
             {section === 'analysis' && (
