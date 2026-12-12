@@ -147,6 +147,8 @@ WP05 migrates to `v1alpha4` and saves authored analysis inputs through the same 
 
 WP06 migrates to `v1alpha5` and saves observed topology and component mappings through the same revision check. A pure projection builds Current, Target, and Changes from the saved records. The diagrams and tables share that projection. The print view renders all branches of the selected view, including those collapsed on screen. [Architecture rendering decision](decisions/0005-architecture-projection-and-print.md)
 
+WP07 migrates to `v1alpha6` and saves findings and remediation through the revision-checked project update. Finding provenance captures the source result when it is promoted. The planning module validates the links and dependency graph and derives priority from saved finding ratings. [Findings and remediation decision](decisions/0006-govern-findings-and-plan-remediation.md)
+
 ## Static-hosting constraints
 
 - No server-rendered route is required.

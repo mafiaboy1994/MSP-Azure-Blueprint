@@ -7,10 +7,10 @@ The project model must preserve the difference between authored evidence, author
 The current exported-project schema uses this identifier.
 
 ```text
-urn:msp-azure-blueprint:project:v1alpha5
+urn:msp-azure-blueprint:project:v1alpha6
 ```
 
-WP06 adds current-state topology and authored architecture mappings. External validators register all five schema versions. [WP06](../src/projects/project.v1alpha5.schema.json) · [WP05](../src/projects/project.v1alpha4.schema.json) · [WP04](../src/projects/project.v1alpha3.schema.json) · [WP03](../src/projects/project.v1alpha2.schema.json) · [WP02](../src/projects/project.v1alpha1.schema.json)
+WP07 adds findings and remediation actions. External validators register all six schema versions. [WP07](../src/projects/project.v1alpha6.schema.json) · [WP06](../src/projects/project.v1alpha5.schema.json) · [WP05](../src/projects/project.v1alpha4.schema.json) · [WP04](../src/projects/project.v1alpha3.schema.json) · [WP03](../src/projects/project.v1alpha2.schema.json) · [WP02](../src/projects/project.v1alpha1.schema.json)
 
 ## Aggregate structure
 
@@ -226,6 +226,8 @@ Fields include:
 - disposition; and
 - assessor-authored context.
 
+Each source result can produce one finding. The finding has its own ID and keeps a snapshot of the source subject, original comparison values, or rule provenance. The assessor records severity and confidence separately and can link current or target components, evidence, a decision, and a design exception. The register indicates when the source result is inactive. Suppressing a gap or an advisory finding requires a rationale.
+
 ### Remediation action
 
 Fields include:
@@ -241,6 +243,8 @@ Fields include:
 - status; and
 - notes.
 
+An action can implement a change or gather evidence. Findings and actions have a many-to-many relationship. An action can depend on other actions in the same project. The app validates all links and rejects dependency cycles. An action's suggested priority follows its highest rated finding. An explicit override carries an assessor rationale.
+
 ## Authored and derived data
 
 | Data | Ownership | Regeneration behaviour |
@@ -255,7 +259,9 @@ Fields include:
 | Rule results | Derived | Replaced for the evaluated ruleset. |
 | Candidate gaps | Derived or manual | Derived gaps replaced; manual gaps retained. |
 | Finding context and disposition | User-authored | Retained when source result is regenerated. |
+| Finding source snapshot | Captured when promoted | Retained when the source result changes or becomes inactive. |
 | Actions | User-authored | Never deleted automatically. |
+| Suggested action priority | Derived | Recomputed from ratings on linked findings. |
 
 ## Identity and time
 
@@ -264,15 +270,15 @@ Fields include:
 - Store timestamps in UTC using ISO 8601.
 - Store a separate local date when an engagement decision is date-based rather than time-based.
 - Never derive audit claims from browser timestamps alone.
-- A duplicate or imported copy receives new project and record identifiers and new project timestamps. The copy remaps evidence links, both hierarchies, architecture mapping endpoints, requirements, decisions, exceptions, and reviews anchored to copied records. `provenance.originProjectId` records the first known project in the copy chain.
+- A duplicate or imported copy receives new project and record identifiers and new project timestamps. The copy remaps live references and result keys anchored to copied records, including finding sources and action dependencies. `provenance.originProjectId` records the first known project in the copy chain.
 - `provenance.rulesetVersion` is `null` when the project has never been evaluated.
 
 ## Minimal illustrative export
 
 ```json
 {
-  "schema": "urn:msp-azure-blueprint:project:v1alpha5",
-  "schemaVersion": "v1alpha5",
+  "schema": "urn:msp-azure-blueprint:project:v1alpha6",
+  "schemaVersion": "v1alpha6",
   "metadata": {
     "id": "c0f2cf9a-7df5-41d6-940f-e4ab9229f7bd",
     "name": "Fictional Contoso landing-zone review",
@@ -309,7 +315,7 @@ Fields include:
   "remediation": { "actions": [] },
   "provenance": {
     "applicationVersion": "0.1.0-alpha.1",
-    "schemaVersion": "v1alpha5",
+    "schemaVersion": "v1alpha6",
     "catalogueVersion": "1.0.0",
     "rulesetVersion": null
   }
@@ -326,4 +332,5 @@ Fields include:
 - Once a public stable schema is declared, breaking changes require a new schema version and documented support window.
 - WP05 reads all three earlier formats through their original validators. Migration preserves project IDs, engagement, assessment, and target data. It initialises the authored analysis registers. An assessor can then create explicit comparisons. The next save writes the current format.
 - WP06 migrates `v1alpha4` projects to `v1alpha5` with empty current topology and mapping registers. The existing target design and analysis inputs carry forward. The next save writes `v1alpha5`.
+- WP07 migrates `v1alpha5` projects to `v1alpha6`. The reserved finding and action collections start empty. Existing reviews and architecture mappings carry forward.
 

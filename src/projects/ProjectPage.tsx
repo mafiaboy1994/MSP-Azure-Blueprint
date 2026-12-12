@@ -3,6 +3,7 @@ import { AnalysisView } from '../analysis/AnalysisView';
 import { ArchitectureView } from '../architecture/ArchitectureView';
 import { AssessmentView } from '../assessment/AssessmentView';
 import { EngagementView } from '../engagement/EngagementView';
+import { RemediationView } from '../planning/RemediationView';
 import { TargetView } from '../target/TargetView';
 import {
   projectHref,
@@ -48,6 +49,7 @@ const sectionDescriptions = {
     'View the recorded Azure hierarchy, the proposed landing zone, and the changes between them.',
   analysis:
     'Compare current and target states, check the proposal, and record your review.',
+  remediation: 'Prioritise and organise delivery work from reviewed findings.',
 };
 
 const saveMessages: Record<EditableProjectSection, string> = {
@@ -56,6 +58,7 @@ const saveMessages: Record<EditableProjectSection, string> = {
   targetState: 'Target state saved.',
   architecture: 'Architecture mappings saved.',
   analysis: 'Analysis saved.',
+  remediation: 'Remediation backlog saved.',
 };
 
 export function ProjectPage({
@@ -147,6 +150,7 @@ export function ProjectPage({
             {section === 'assessment' && (
               <AssessmentView
                 value={state.saved.project.currentState}
+                findings={state.saved.project.analysis.findings}
                 onSave={(value) => saveSection('currentState', value)}
               />
             )}
@@ -181,6 +185,12 @@ export function ProjectPage({
               <AnalysisView
                 project={state.saved.project}
                 onSave={(value) => saveSection('analysis', value)}
+              />
+            )}
+            {section === 'remediation' && (
+              <RemediationView
+                project={state.saved.project}
+                onSave={(value) => saveSection('remediation', value)}
               />
             )}
           </>

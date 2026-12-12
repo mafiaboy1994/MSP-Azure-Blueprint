@@ -176,6 +176,8 @@ Acceptance criteria:
 
 ## WP07 — Findings and remediation planning
 
+**Status:** Implemented and verified locally.
+
 Outcome: assessors can govern findings and create an implementation backlog.
 
 Scope:

@@ -1,5 +1,6 @@
 import type { AssessmentResponse } from '../assessment/assessment';
 import type { AssessmentArea, AssessmentItem } from '../assessment/catalogue';
+import type { Finding } from '../planning/planning';
 
 export const RULESET_VERSION = '1.0.0';
 export const comparisonMethods = {
@@ -65,7 +66,7 @@ export interface ProjectAnalysis {
   manualGaps: ManualGap[];
   reviews: ResultReview[];
   evaluatedOn: string | null;
-  findings: [];
+  findings: Finding[];
 }
 
 export interface RuleSource {

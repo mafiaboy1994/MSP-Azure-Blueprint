@@ -27,6 +27,7 @@ const projectNavigation: Partial<Record<Route['id'], ProjectSection>> = {
   'target-state': 'target',
   architecture: 'architecture',
   'gap-analysis': 'analysis',
+  remediation: 'remediation',
 };
 
 export function App() {

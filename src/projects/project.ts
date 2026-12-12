@@ -6,9 +6,10 @@ import type { ArchitectureDesign } from '../architecture/architecture';
 import { CATALOGUE_VERSION } from '../assessment/catalogue';
 import type { CurrentState } from '../assessment/assessment';
 import type { Engagement } from '../engagement/engagement';
+import type { RemediationPlan } from '../planning/planning';
 import type { TargetState } from '../target/target';
 
-export const PROJECT_VERSION = 'v1alpha5';
+export const PROJECT_VERSION = 'v1alpha6';
 export const PROJECT_SCHEMA =
   'urn:msp-azure-blueprint:project:' + PROJECT_VERSION;
 export const MAX_PROJECT_NAME =
@@ -51,7 +52,7 @@ export interface Project {
   targetState: TargetState;
   architecture: ArchitectureDesign;
   analysis: ProjectAnalysis;
-  remediation: { actions: [] };
+  remediation: RemediationPlan;
   provenance: {
     applicationVersion: string;
     schemaVersion: typeof PROJECT_VERSION;
@@ -133,6 +134,8 @@ export function copyProject(source: Project, duplicate = false): Project {
     ...copy.targetState.exceptions,
     ...copy.analysis.comparisons,
     ...copy.analysis.manualGaps,
+    ...copy.analysis.findings,
+    ...copy.remediation.actions,
     ...copy.architecture.mappings,
   ];
   for (const entity of entities) {
@@ -144,6 +147,11 @@ export function copyProject(source: Project, duplicate = false): Project {
     const nextId = idMap.get(id);
     if (!nextId) throw new Error('Cannot copy a project with missing records.');
     return nextId;
+  }
+  function remapResultKey(key: string): string {
+    const subject = key.lastIndexOf(':') + 1;
+    const mapped = idMap.get(key.slice(subject));
+    return mapped ? key.slice(0, subject) + mapped : key;
   }
   for (const response of copy.currentState.assessmentResponses) {
     response.evidenceIds = response.evidenceIds.map(remap);
@@ -176,10 +184,20 @@ export function copyProject(source: Project, duplicate = false): Project {
     if (gap.decisionId) gap.decisionId = remap(gap.decisionId);
   }
   for (const review of copy.analysis.reviews) {
-    const separator = review.key.lastIndexOf(':') + 1;
-    const id = idMap.get(review.key.slice(separator));
-    if (id) review.key = review.key.slice(0, separator) + id;
+    review.key = remapResultKey(review.key);
     if (review.exceptionId) review.exceptionId = remap(review.exceptionId);
+  }
+  for (const finding of copy.analysis.findings) {
+    finding.origin.key = remapResultKey(finding.origin.key);
+    finding.scopeIds = finding.scopeIds.map(remap);
+    finding.evidenceIds = finding.evidenceIds.map(remap);
+    if (finding.decisionId) finding.decisionId = remap(finding.decisionId);
+    if (finding.exceptionId) finding.exceptionId = remap(finding.exceptionId);
+  }
+  for (const action of copy.remediation.actions) {
+    action.findingIds = action.findingIds.map(remap);
+    action.requirementIds = action.requirementIds.map(remap);
+    action.dependencyIds = action.dependencyIds.map(remap);
   }
   for (const mapping of copy.architecture.mappings) {
     if (mapping.currentId) mapping.currentId = remap(mapping.currentId);
@@ -229,7 +247,12 @@ export function setProjectArchived(
 }
 
 export type EditableProjectSection =
-  'engagement' | 'currentState' | 'targetState' | 'analysis' | 'architecture';
+  | 'engagement'
+  | 'currentState'
+  | 'targetState'
+  | 'analysis'
+  | 'architecture'
+  | 'remediation';
 
 export function editProjectSection<K extends EditableProjectSection>(
   project: Project,

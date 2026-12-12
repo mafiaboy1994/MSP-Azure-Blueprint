@@ -24,14 +24,17 @@ import {
 } from './catalogue';
 import type { AssessmentArea, AssessmentItem } from './catalogue';
 import { EvidenceRegister } from './EvidenceRegister';
+import type { Finding } from '../planning/planning';
 
 const confidenceChoices = { unrated: 'Not rated', ...confidenceLevels };
 
 export function AssessmentView({
   value,
+  findings,
   onSave,
 }: {
   value: CurrentState;
+  findings: Finding[];
   onSave: (state: CurrentState) => Promise<void>;
 }) {
   const [areaId, setAreaId] = useState<AssessmentArea['id']>(
@@ -138,7 +141,7 @@ export function AssessmentView({
             <time dateTime={catalogueSource.reviewedOn}>12 December 2026</time>
           </p>
         </section>
-        <EvidenceRegister value={value} onSave={onSave} />
+        <EvidenceRegister value={value} findings={findings} onSave={onSave} />
       </div>
       {editing && (
         <AnswerDialog

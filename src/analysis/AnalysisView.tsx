@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { confidenceLevels } from '../assessment/assessment';
 import { assessmentAreas } from '../assessment/catalogue';
 import { projectHref } from '../routes';
+import { FindingRegister } from '../planning/FindingRegister';
 import {
   NotesField,
   ProjectDialog,
@@ -33,6 +34,7 @@ const views = {
   gaps: 'Gaps',
   rules: 'Validation rules',
   comparisons: 'Comparisons',
+  findings: 'Findings',
 } as const;
 const stateLabels = {
   triggered: 'Needs attention',
@@ -168,6 +170,13 @@ export function AnalysisView({
           comparisons={value.comparisons}
           decisions={decisions}
           onSave={(comparisons) => onSave({ ...value, comparisons })}
+        />
+      )}
+      {view === 'findings' && (
+        <FindingRegister
+          project={project}
+          evaluation={evaluation}
+          onSave={(findings) => onSave({ ...value, findings })}
         />
       )}
       {view === 'gaps' && (

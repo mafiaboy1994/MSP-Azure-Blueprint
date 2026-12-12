@@ -7,6 +7,7 @@ import {
 } from '../analysis/analysis';
 import { assessmentItems, CATALOGUE_VERSION } from '../assessment/catalogue';
 import { architectureIssue } from '../architecture/architecture';
+import { planningIssue } from '../planning/planning';
 import { targetIssue, topologyIssue } from '../target/target';
 import { PROJECT_SCHEMA, PROJECT_VERSION } from './project';
 import type { Project } from './project';
@@ -14,7 +15,8 @@ import legacySchema from './project.v1alpha1.schema.json' with { type: 'json' };
 import assessmentSchema from './project.v1alpha2.schema.json' with { type: 'json' };
 import targetSchema from './project.v1alpha3.schema.json' with { type: 'json' };
 import analysisSchema from './project.v1alpha4.schema.json' with { type: 'json' };
-import schema from './project.v1alpha5.schema.json' with { type: 'json' };
+import architectureSchema from './project.v1alpha5.schema.json' with { type: 'json' };
+import schema from './project.v1alpha6.schema.json' with { type: 'json' };
 
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const PROJECT_SIZE_LABEL = '1 MiB';
@@ -35,10 +37,20 @@ const analysisValidator = new Validator(analysisSchema as Schema, '2020-12');
 analysisValidator.addSchema(legacySchema as Schema);
 analysisValidator.addSchema(assessmentSchema as Schema);
 analysisValidator.addSchema(targetSchema as Schema);
-validator.addSchema(legacySchema as Schema);
-validator.addSchema(assessmentSchema as Schema);
-validator.addSchema(targetSchema as Schema);
-validator.addSchema(analysisSchema as Schema);
+const architectureValidator = new Validator(
+  architectureSchema as Schema,
+  '2020-12',
+);
+for (const version of [
+  legacySchema,
+  assessmentSchema,
+  targetSchema,
+  analysisSchema,
+]) {
+  architectureValidator.addSchema(version as Schema);
+  validator.addSchema(version as Schema);
+}
+validator.addSchema(architectureSchema as Schema);
 
 type Document = Record<string, unknown>;
 type Migration = { to: string; transform: (input: Document) => Document };
@@ -116,7 +128,7 @@ const migrations = new Map<string, Migration>([
   [
     'v1alpha4',
     {
-      to: PROJECT_VERSION,
+      to: 'v1alpha5',
       transform: (input) => {
         if (!analysisValidator.validate(input).valid) {
           throw new ProjectFileError(
@@ -125,9 +137,31 @@ const migrations = new Map<string, Migration>([
         }
         return {
           ...input,
+          schema: architectureSchema.$id,
+          schemaVersion: 'v1alpha5',
+          architecture: { mappings: [] },
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: 'v1alpha5',
+          },
+        };
+      },
+    },
+  ],
+  [
+    'v1alpha5',
+    {
+      to: PROJECT_VERSION,
+      transform: (input) => {
+        if (!architectureValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha5 schema.',
+          );
+        }
+        return {
+          ...input,
           schema: PROJECT_SCHEMA,
           schemaVersion: PROJECT_VERSION,
-          architecture: { mappings: [] },
           provenance: {
             ...(input.provenance as Document),
             schemaVersion: PROJECT_VERSION,
@@ -209,6 +243,8 @@ function validateAuthoredRecords(project: Project): void {
     ...targetState.exceptions,
     ...analysis.comparisons,
     ...analysis.manualGaps,
+    ...analysis.findings,
+    ...project.remediation.actions,
     ...architecture.mappings,
   ];
   const ids = new Set([project.metadata.id.toLowerCase()]);
@@ -299,6 +335,8 @@ function validateAuthoredRecords(project: Project): void {
   );
   if (mappingIssue) throw new ProjectFileError(mappingIssue);
   validateAnalysis(project);
+  const issueWithPlan = planningIssue(project);
+  if (issueWithPlan) throw new ProjectFileError(issueWithPlan);
 }
 
 function validateAnalysis(project: Project): void {
@@ -361,6 +399,11 @@ function validateAnalysis(project: Project): void {
         'Only advisory recommendations can be suppressed, with a rationale.',
       );
     }
+  }
+  for (const { origin } of analysis.findings) {
+    if (!origin.rule) continue;
+    validateDate(origin.rule.evaluatedOn);
+    for (const source of origin.rule.sources) validateDate(source.reviewedOn);
   }
 }
 
