@@ -4,7 +4,7 @@ MSP Azure Blueprint is a proposed local-first design and assessment tool for man
 
 It helps an assessor describe an existing Azure estate, design its target landing zone, compare the two states, and generate a prioritised remediation plan.
 
-> **Project status:** The WP01 application foundation includes a navigable fictional engagement. Project creation and local persistence begin in WP02.
+> **Project status:** WP03 adds engagement context, current-state assessment, and an evidence register to local projects.
 
 ## Run locally
 
@@ -18,6 +18,14 @@ npm run dev
 `npm run check` checks source formatting, linting, types, unit tests, and the production build. To test the production shell in Chromium, install the browser once with `npx playwright install chromium`, build with `npm run check`, and run `npm run test:e2e`.
 
 `npm run build` writes the static site to `dist/`. Relative assets and fragment routes let the same output run at a site root or a GitHub Pages repository subpath. The GitHub Actions workflow runs quality checks on pushes and pull requests.
+
+## Work with local projects
+
+Open **Projects** to create, reopen, edit, duplicate, archive, restore, or delete a project. The browser stores projects in IndexedDB. Use **Export JSON** to back up your work or move it to a different browser. **Review import** validates the file and lets you confirm it as a separate copy.
+
+Open a saved project and use **Engagement** to record its purpose, requirements, scope, stakeholders, and assumptions. Use **Current state** to assess the eight design areas and link answers to evidence. **Open fictional example** creates a sample brownfield engagement that you can explore and export.
+
+The current project format is [`v1alpha2`](src/projects/project.v1alpha2.schema.json). The app upgrades WP02 projects and imports from [`v1alpha1`](src/projects/project.v1alpha1.schema.json).
 
 ## Product journey
 

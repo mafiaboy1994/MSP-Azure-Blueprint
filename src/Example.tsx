@@ -1,4 +1,4 @@
-import { routeHref, workflowRoutes } from './routes';
+import { projectsRoute, routeHref, workflowRoutes } from './routes';
 import type { WorkflowRoute } from './routes';
 
 type Stage = WorkflowRoute['id'];
@@ -59,6 +59,12 @@ export function Overview() {
           Assess an Azure estate, design its target landing zone, and plan the
           work to get there.
         </p>
+        <a
+          className="project-button intro-action"
+          href={routeHref(projectsRoute)}
+        >
+          Open projects
+        </a>
       </section>
 
       <div className="overview-grid">

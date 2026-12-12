@@ -61,6 +61,8 @@ Acceptance criteria:
 
 ## WP02 — Project model and local persistence
 
+**Status:** Implemented and verified locally.
+
 Outcome: users can create, save, reopen, duplicate, archive, delete, import, and export versioned projects.
 
 Scope:
@@ -82,6 +84,8 @@ Acceptance criteria:
 - Destructive actions require explicit confirmation.
 
 ## WP03 — Engagement context and current-state assessment
+
+**Status:** Implemented and verified locally.
 
 Outcome: an assessor can record requirements and complete a partial, evidence-aware assessment.
 

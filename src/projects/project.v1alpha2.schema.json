@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:msp-azure-blueprint:project:v1alpha2",
+  "title": "MSP Azure Blueprint project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schemaVersion",
+    "metadata",
+    "engagement",
+    "currentState",
+    "targetState",
+    "analysis",
+    "remediation",
+    "provenance"
+  ],
+  "properties": {
+    "schema": { "const": "urn:msp-azure-blueprint:project:v1alpha2" },
+    "schemaVersion": { "const": "v1alpha2" },
+    "metadata": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/metadata"
+    },
+    "engagement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purpose",
+        "requirements",
+        "stakeholders",
+        "assumptions",
+        "scope"
+      ],
+      "properties": {
+        "purpose": { "$ref": "#/$defs/note" },
+        "requirements": {
+          "type": "array",
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/requirement" }
+        },
+        "stakeholders": {
+          "type": "array",
+          "maxItems": 40,
+          "items": { "$ref": "#/$defs/stakeholder" }
+        },
+        "assumptions": {
+          "type": "array",
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/assumption" }
+        },
+        "scope": {
+          "type": "array",
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/scopeEntry" }
+        }
+      }
+    },
+    "currentState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assessmentResponses", "topology", "evidenceReferences"],
+      "properties": {
+        "assessmentResponses": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/response" }
+        },
+        "topology": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/$defs/topology"
+        },
+        "evidenceReferences": {
+          "type": "array",
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "targetState": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/targetState"
+    },
+    "analysis": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/analysis"
+    },
+    "remediation": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/remediation"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicationVersion",
+        "schemaVersion",
+        "catalogueVersion",
+        "rulesetVersion"
+      ],
+      "properties": {
+        "applicationVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "schemaVersion": { "const": "v1alpha2" },
+        "catalogueVersion": { "const": "1.0.0" },
+        "rulesetVersion": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "originProjectId": { "$ref": "#/$defs/id" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/$defs/id" },
+    "note": { "type": "string", "maxLength": 2000 },
+    "label": { "type": "string", "maxLength": 120 },
+    "requiredLabel": { "type": "string", "maxLength": 120, "pattern": "\\S" },
+    "statement": { "type": "string", "maxLength": 1600, "pattern": "\\S" },
+    "date": {
+      "type": ["string", "null"],
+      "format": "date",
+      "minLength": 10,
+      "maxLength": 10,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "statement",
+        "priority",
+        "source",
+        "status",
+        "acceptanceMeasure"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "category": {
+          "enum": [
+            "business",
+            "regulatory",
+            "technical",
+            "operational",
+            "delivery"
+          ]
+        },
+        "statement": { "$ref": "#/$defs/statement" },
+        "priority": { "enum": ["must", "should", "could"] },
+        "source": { "$ref": "#/$defs/requiredLabel" },
+        "status": { "enum": ["proposed", "agreed", "deferred"] },
+        "acceptanceMeasure": { "$ref": "#/$defs/note" }
+      }
+    },
+    "stakeholder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "role"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/requiredLabel" },
+        "role": { "$ref": "#/$defs/requiredLabel" }
+      }
+    },
+    "assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "statement"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "statement": { "$ref": "#/$defs/statement" }
+      }
+    },
+    "scopeEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "statement"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["inScope", "exclusion", "dependency"] },
+        "statement": { "$ref": "#/$defs/statement" }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "itemId",
+        "itemVersion",
+        "designArea",
+        "state",
+        "evidenceStrength",
+        "confidence",
+        "scope",
+        "note",
+        "evidenceIds",
+        "assessor",
+        "assessedOn",
+        "reviewStatus",
+        "applicabilityRationale"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "itemId": { "type": "string", "maxLength": 96 },
+        "itemVersion": { "const": "1.0.0" },
+        "designArea": {
+          "enum": [
+            "billing",
+            "identity",
+            "organisation",
+            "network",
+            "security",
+            "management",
+            "governance",
+            "automation"
+          ]
+        },
+        "state": {
+          "enum": [
+            "notAssessed",
+            "unknown",
+            "notImplemented",
+            "partial",
+            "implemented",
+            "notApplicable"
+          ]
+        },
+        "evidenceStrength": {
+          "enum": ["none", "reported", "documented", "observed"]
+        },
+        "confidence": { "enum": [null, "low", "medium", "high"] },
+        "scope": { "$ref": "#/$defs/label" },
+        "note": { "$ref": "#/$defs/note" },
+        "evidenceIds": {
+          "type": "array",
+          "maxItems": 60,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "assessor": { "$ref": "#/$defs/label" },
+        "assessedOn": { "$ref": "#/$defs/date" },
+        "reviewStatus": { "enum": ["draft", "reviewed", "agreed", "disputed"] },
+        "applicabilityRationale": { "$ref": "#/$defs/note" }
+      },
+      "if": { "properties": { "state": { "const": "notApplicable" } } },
+      "then": {
+        "properties": { "applicabilityRationale": { "pattern": "\\S" } }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "title",
+        "source",
+        "locator",
+        "owner",
+        "observedOn",
+        "reviewedOn",
+        "sensitivity",
+        "note"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": {
+          "enum": [
+            "note",
+            "document",
+            "url",
+            "workshop",
+            "diagram",
+            "observation"
+          ]
+        },
+        "title": { "$ref": "#/$defs/requiredLabel" },
+        "source": { "$ref": "#/$defs/requiredLabel" },
+        "locator": { "type": "string", "maxLength": 500 },
+        "owner": { "$ref": "#/$defs/label" },
+        "observedOn": { "$ref": "#/$defs/date" },
+        "reviewedOn": { "$ref": "#/$defs/date" },
+        "sensitivity": { "enum": ["standard", "restricted"] },
+        "note": { "$ref": "#/$defs/note" }
+      }
+    }
+  }
+}

@@ -4,13 +4,13 @@
 
 The project model must preserve the difference between authored evidence, authored decisions, and derived results. It must also support deterministic regeneration of findings and explicit migration between schema versions.
 
-The initial exported-project schema identifier is:
+The current exported-project schema identifier is:
 
 ```text
-urn:msp-azure-blueprint:project:v1alpha1
+urn:msp-azure-blueprint:project:v1alpha2
 ```
 
-The implementation may add a resolvable JSON Schema `$id` once the public repository and schema location are confirmed. The portable discriminator must not depend on ownership of an unconfirmed domain.
+The [WP03 JSON Schema](../src/projects/project.v1alpha2.schema.json) defines engagement and current-state records. Its references to the [WP02 schema](../src/projects/project.v1alpha1.schema.json) reuse compatible definitions. Tools validating outside the application must register both schemas. Target, analysis, remediation, and topology collections remain reserved for later work packages.
 
 ## Aggregate structure
 
@@ -18,6 +18,7 @@ The implementation may add a resolvable JSON Schema `$id` once the public reposi
 Project
 ├── metadata
 ├── engagement
+│   ├── purpose
 │   ├── requirements
 │   ├── stakeholders
 │   ├── assumptions
@@ -39,6 +40,7 @@ Project
 └── provenance
     ├── applicationVersion
     ├── schemaVersion
+    ├── catalogueVersion
     └── rulesetVersion
 ```
 
@@ -55,6 +57,7 @@ Project
 | `createdAt` | ISO 8601 creation timestamp. |
 | `updatedAt` | ISO 8601 last-authored-change timestamp. |
 | `status` | `draft`, `inReview`, `agreed`, `archived`. |
+| `archivedFrom` | Previous workflow status, when recorded during archiving. |
 | `tags` | User-defined project labels. |
 
 ### Requirement
@@ -70,6 +73,8 @@ Required fields:
 - source;
 - status; and
 - optional acceptance measure.
+
+The engagement also stores a purpose, stakeholder aliases and responsibilities, assumptions, and scope records classified as in scope, exclusion, or dependency.
 
 ### Assessment response
 
@@ -87,6 +92,8 @@ Required fields:
 - evidence links;
 - assessed date; and
 - review status.
+
+Each response keeps its catalogue item ID and catalogue version. The project holds at most one response per catalogue item. An unanswered question is treated as not assessed. A response marked not applicable includes a rationale.
 
 ### Evidence reference
 
@@ -240,13 +247,15 @@ Fields include:
 - Store timestamps in UTC using ISO 8601.
 - Store a separate local date when an engagement decision is date-based rather than time-based.
 - Never derive audit claims from browser timestamps alone.
+- A duplicate or imported copy receives new project and record identifiers and new project timestamps. Linked evidence is remapped to the copied evidence records. `provenance.originProjectId` records the first known project in the copy chain.
+- `provenance.rulesetVersion` is `null` when the project has never been evaluated.
 
 ## Minimal illustrative export
 
 ```json
 {
-  "schema": "urn:msp-azure-blueprint:project:v1alpha1",
-  "schemaVersion": "v1alpha1",
+  "schema": "urn:msp-azure-blueprint:project:v1alpha2",
+  "schemaVersion": "v1alpha2",
   "metadata": {
     "id": "c0f2cf9a-7df5-41d6-940f-e4ab9229f7bd",
     "name": "Fictional Contoso landing-zone review",
@@ -256,6 +265,7 @@ Fields include:
     "updatedAt": "2026-12-12T12:00:00Z"
   },
   "engagement": {
+    "purpose": "",
     "requirements": [],
     "stakeholders": [],
     "assumptions": [],
@@ -279,18 +289,20 @@ Fields include:
   "remediation": { "actions": [] },
   "provenance": {
     "applicationVersion": "0.1.0-alpha.1",
-    "schemaVersion": "v1alpha1",
-    "rulesetVersion": "2026.12.1"
+    "schemaVersion": "v1alpha2",
+    "catalogueVersion": "1.0.0",
+    "rulesetVersion": null
   }
 }
 ```
 
 ## Versioning and migrations
 
-- `v1alpha1` may change while the MVP is pre-release.
+- Pre-release structural changes use an explicit version and a tested migration.
 - Every saved project records the exact schema version.
 - A migration transforms one known version into the next and has round-trip or fixture-based tests.
 - Import of a newer unsupported version fails without persisting partial data.
 - Migration warnings are shown and included in an optional migration log.
 - Once a public stable schema is declared, breaking changes require a new schema version and documented support window.
+- WP03 reads both `v1alpha1` and `v1alpha2`. It adds an empty engagement purpose and current catalogue version when it reads a WP02 project. The project ID and authored fields stay in place. The next save writes the current format.
 

@@ -134,6 +134,12 @@ React routes, layouts, forms, visualisations, error boundaries, and accessibilit
 - The application must explain that browser data can be cleared and prompt users to export important projects.
 - Portable JSON—not IndexedDB—is the long-term interchange format.
 
+WP02 stores a revision alongside each IndexedDB project. Edits and deletion compare that revision in a write transaction so a stale tab cannot act on a newer copy. The exported JSON contains the portable project and its provenance. Revisions are browser-only.
+
+The import validator interprets the bundled JSON Schemas without evaluating code or fetching external references. The file flow caps a project at 1 MiB and checks its structure before constructing the preview. Saves check the same limit so that exported projects remain importable. Confirmation inserts a new record under a new identifier.
+
+WP03 migrates WP02 projects as they are read. The IndexedDB key and revision scheme are unchanged. Saving an edited engagement or current state writes the migrated project using the usual revision check. Coverage is derived from the saved answers and catalogue rather than persisted as a separate result.
+
 ## Static-hosting constraints
 
 - No server-rendered route is required.

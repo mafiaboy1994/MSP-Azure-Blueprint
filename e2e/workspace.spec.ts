@@ -41,6 +41,8 @@ test('keyboard users can skip navigation and follow the workflow', async ({
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Open projects' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(
     page.getByRole('main').getByRole('link', { name: /^Current state/ }),
   ).toBeFocused();

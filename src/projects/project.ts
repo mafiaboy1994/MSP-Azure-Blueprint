@@ -1,0 +1,199 @@
+import appPackage from '../../package.json' with { type: 'json' };
+import schema from './project.v1alpha1.schema.json' with { type: 'json' };
+import { CATALOGUE_VERSION } from '../assessment/catalogue';
+import type { CurrentState } from '../assessment/assessment';
+import type { Engagement } from '../engagement/engagement';
+
+export const PROJECT_VERSION = 'v1alpha2';
+export const PROJECT_SCHEMA =
+  'urn:msp-azure-blueprint:project:' + PROJECT_VERSION;
+export const MAX_PROJECT_NAME =
+  schema.properties.metadata.properties.name.maxLength;
+export const MAX_CUSTOMER_ALIAS =
+  schema.properties.metadata.properties.customerAlias.maxLength;
+export const MAX_DESCRIPTION =
+  schema.properties.metadata.properties.description.maxLength;
+const idPattern = new RegExp(schema.$defs.id.pattern);
+
+export type ActiveProjectStatus = 'draft' | 'inReview' | 'agreed';
+export type ProjectStatus = ActiveProjectStatus | 'archived';
+
+export const statusName: Record<ProjectStatus, string> = {
+  draft: 'Draft',
+  inReview: 'In review',
+  agreed: 'Agreed',
+  archived: 'Archived',
+};
+
+export interface ProjectDetails {
+  name: string;
+  customerAlias?: string;
+  description?: string;
+  tags?: string[];
+}
+
+type Topology = { nodes: []; relationships: [] };
+
+export interface Project {
+  schema: typeof PROJECT_SCHEMA;
+  schemaVersion: typeof PROJECT_VERSION;
+  metadata: ProjectDetails & {
+    id: string;
+    status: ProjectStatus;
+    archivedFrom?: ActiveProjectStatus;
+    createdAt: string;
+    updatedAt: string;
+  };
+  engagement: Engagement;
+  currentState: CurrentState;
+  targetState: { designDecisions: []; topology: Topology; exceptions: [] };
+  analysis: { ruleResults: []; gaps: []; findings: [] };
+  remediation: { actions: [] };
+  provenance: {
+    applicationVersion: string;
+    schemaVersion: typeof PROJECT_VERSION;
+    catalogueVersion: typeof CATALOGUE_VERSION;
+    rulesetVersion: string | null;
+    originProjectId?: string;
+  };
+}
+
+export function isProjectId(value: string): boolean {
+  return value.length === schema.$defs.id.maxLength && idPattern.test(value);
+}
+
+export function newProject(details: ProjectDetails): Project {
+  const timestamp = new Date().toISOString();
+
+  return {
+    schema: PROJECT_SCHEMA,
+    schemaVersion: PROJECT_VERSION,
+    metadata: {
+      ...details,
+      id: crypto.randomUUID(),
+      status: 'draft',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    },
+    engagement: {
+      purpose: '',
+      requirements: [],
+      stakeholders: [],
+      assumptions: [],
+      scope: [],
+    },
+    currentState: {
+      assessmentResponses: [],
+      topology: { nodes: [], relationships: [] },
+      evidenceReferences: [],
+    },
+    targetState: {
+      designDecisions: [],
+      topology: { nodes: [], relationships: [] },
+      exceptions: [],
+    },
+    analysis: { ruleResults: [], gaps: [], findings: [] },
+    remediation: { actions: [] },
+    provenance: {
+      applicationVersion: appPackage.version,
+      schemaVersion: PROJECT_VERSION,
+      catalogueVersion: CATALOGUE_VERSION,
+      rulesetVersion: null,
+    },
+  };
+}
+
+export function copyProject(source: Project, duplicate = false): Project {
+  const copy = structuredClone(source);
+  const timestamp = new Date().toISOString();
+  const suffix = ' (copy)';
+
+  copy.provenance.originProjectId ??= source.metadata.id;
+  copy.metadata.id = crypto.randomUUID();
+  copy.metadata.createdAt = timestamp;
+  copy.metadata.updatedAt = timestamp;
+
+  const idMap = new Map<string, string>();
+  const entities = [
+    ...copy.engagement.requirements,
+    ...copy.engagement.stakeholders,
+    ...copy.engagement.assumptions,
+    ...copy.engagement.scope,
+    ...copy.currentState.assessmentResponses,
+    ...copy.currentState.evidenceReferences,
+  ];
+  for (const entity of entities) {
+    const id = crypto.randomUUID();
+    idMap.set(entity.id, id);
+    entity.id = id;
+  }
+  for (const response of copy.currentState.assessmentResponses) {
+    response.evidenceIds = response.evidenceIds.map((id) => {
+      const nextId = idMap.get(id);
+      if (!nextId)
+        throw new Error(
+          'Cannot copy an assessment with a missing evidence reference.',
+        );
+      return nextId;
+    });
+  }
+
+  if (duplicate) {
+    copy.metadata.name =
+      Array.from(copy.metadata.name)
+        .slice(0, MAX_PROJECT_NAME - suffix.length)
+        .join('') + suffix;
+  }
+  return copy;
+}
+
+export function editProject(
+  project: Project,
+  details: ProjectDetails,
+): Project {
+  return {
+    ...project,
+    metadata: {
+      ...project.metadata,
+      ...details,
+      updatedAt: editTimestamp(project),
+    },
+  };
+}
+
+export function setProjectArchived(
+  project: Project,
+  archived: boolean,
+): Project {
+  const metadata = { ...project.metadata };
+  if (archived && metadata.status !== 'archived') {
+    metadata.archivedFrom = metadata.status;
+    metadata.status = 'archived';
+  } else if (!archived && metadata.status === 'archived') {
+    metadata.status = metadata.archivedFrom ?? 'draft';
+    delete metadata.archivedFrom;
+  } else {
+    return project;
+  }
+
+  metadata.updatedAt = editTimestamp(project);
+  return { ...project, metadata };
+}
+
+export function editProjectSection<K extends 'engagement' | 'currentState'>(
+  project: Project,
+  section: K,
+  value: Project[K],
+): Project {
+  return {
+    ...project,
+    [section]: value,
+    metadata: { ...project.metadata, updatedAt: editTimestamp(project) },
+  };
+}
+
+function editTimestamp(project: Project): string {
+  return new Date(
+    Math.max(Date.now(), Date.parse(project.metadata.updatedAt)),
+  ).toISOString();
+}

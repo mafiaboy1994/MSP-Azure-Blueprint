@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ExampleStage, Overview } from './Example';
-import { routeFromHash, routeHref, routes } from './routes';
+import { ProjectsPage } from './projects/ProjectsPage';
+import {
+  projectHref,
+  projectLocationFromHash,
+  projectSections,
+  routeFromHash,
+  routeHref,
+  routes,
+} from './routes';
 import { projectStorageAvailable } from './storage';
 
 function subscribeToHash(onChange: () => void) {
@@ -16,6 +24,10 @@ function readHash() {
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const route = routeFromHash(hash);
+  const project = projectLocationFromHash(hash);
+  const title = project
+    ? projectSections[project.section]
+    : (route?.label ?? 'Page not found');
   const main = useRef<HTMLElement>(null);
   const previousHash = useRef(hash);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
@@ -31,13 +43,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title =
-      (route?.label ?? 'Page not found') + ' | MSP Azure Blueprint';
+    document.title = title + ' | MSP Azure Blueprint';
     if (previousHash.current !== hash) {
       previousHash.current = hash;
       main.current?.focus();
     }
-  }, [hash, route]);
+  }, [hash, title]);
 
   return (
     <div className="app-shell">
@@ -63,8 +74,20 @@ export function App() {
             {routes.map((item) => (
               <li key={item.id}>
                 <a
-                  href={routeHref(item)}
-                  aria-current={route?.id === item.id ? 'page' : undefined}
+                  href={
+                    project && item.id === 'current-state'
+                      ? projectHref(project.id, 'assessment')
+                      : routeHref(item)
+                  }
+                  aria-current={
+                    (
+                      project?.section === 'assessment'
+                        ? item.id === 'current-state'
+                        : route?.id === item.id
+                    )
+                      ? 'page'
+                      : undefined
+                  }
                 >
                   {item.label}
                 </a>
@@ -91,7 +114,12 @@ export function App() {
           </div>
           <ErrorBoundary key={route?.id ?? 'missing'}>
             {route?.id === 'overview' && <Overview />}
-            {route && route.id !== 'overview' && <ExampleStage route={route} />}
+            {route?.id === 'projects' && (
+              <ProjectsPage key={hash} project={project} />
+            )}
+            {route && route.id !== 'overview' && route.id !== 'projects' && (
+              <ExampleStage route={route} />
+            )}
             {!route && (
               <section className="panel recovery">
                 <h1 id="page-title">Page not found</h1>

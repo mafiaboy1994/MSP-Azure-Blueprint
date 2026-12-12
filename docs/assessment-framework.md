@@ -236,6 +236,14 @@ The product reports four separate result types:
 
 The MVP must not collapse these into one opaque percentage.
 
+## WP03 catalogue and coverage
+
+Catalogue `1.0.0` includes 16 questions across the eight design areas. Questions carry stable IDs. Each response stores the catalogue version, assessor-supplied state and evidence strength, review status, and any linked references.
+
+Coverage counts a question as assessed once the assessor records a state other than not assessed or not applicable. Unknown responses remain visible as a separate count. Not-applicable responses are excluded from the applicable total and require a rationale. Evidence counts use the assessor's recorded strength and are available overall and by design area. Evidence records retain their source and any recorded dates for review.
+
+The fictional Northwind Cycle Works project demonstrates an unknown logging configuration, partial scope documentation, shared production and test subscriptions, and an explicitly excluded workload identity question.
+
 ## Well-Architected boundary
 
 The [Azure Well-Architected Framework](https://learn.microsoft.com/en-us/azure/well-architected/) covers Reliability, Security, Cost Optimization, Operational Excellence, and Performance Efficiency for workloads.

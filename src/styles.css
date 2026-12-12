@@ -186,7 +186,7 @@ main:focus-visible {
   font-size: clamp(1.7rem, 4vw, 2.8rem);
 }
 
-.intro > p:last-child,
+.intro > p:not(.eyebrow),
 .page-heading > p:last-child {
   max-width: 55ch;
   margin-top: 0.75rem;
@@ -194,8 +194,497 @@ main:focus-visible {
   font-size: 1.02rem;
 }
 
-.intro > p:last-child {
+.intro > p:not(.eyebrow) {
   color: #e1edf8;
+}
+
+.project-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.55rem;
+  padding: 0.48rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.45rem;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.91rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.project-button:hover:not(:disabled) {
+  background: #12457e;
+}
+
+.project-button:disabled {
+  cursor: default;
+  opacity: 0.56;
+}
+
+.project-button:focus-visible,
+.project-form :is(input, textarea, select):focus-visible,
+.area-picker select:focus-visible {
+  outline: 0.16rem solid var(--focus);
+  outline-offset: 0.15rem;
+}
+
+.intro .intro-action {
+  margin-top: 1.3rem;
+  border-color: #e7f2fe;
+  background: #e7f2fe;
+  color: #123a61;
+  --focus: #b5d9fa;
+}
+
+.intro .intro-action:hover {
+  background: #cfe6fc;
+}
+
+.project-button.secondary,
+.project-button.danger-outline {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.project-button.secondary:hover:not(:disabled) {
+  background: #eef5fd;
+}
+
+.project-button.danger,
+.project-button.danger-outline {
+  border-color: #a22734;
+}
+
+.project-button.danger {
+  background: #a22734;
+}
+
+.project-button.danger:hover:not(:disabled) {
+  background: #7f1925;
+}
+
+.project-button.danger-outline {
+  color: #942531;
+}
+
+.project-button.danger-outline:hover:not(:disabled) {
+  background: #fff1f3;
+}
+
+.projects-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.projects-heading > div {
+  min-width: 0;
+}
+
+.projects-heading > div > p:not(.eyebrow) {
+  max-width: 58ch;
+  margin-top: 0.6rem;
+  color: var(--muted);
+}
+
+.projects-heading h1 {
+  overflow-wrap: anywhere;
+}
+
+.projects-grid,
+.project-lists {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.projects-grid {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.project-list {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.project-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.project-list a,
+.project-back {
+  font-weight: 650;
+}
+
+.project-muted,
+.project-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.project-empty,
+.project-record > p,
+.project-state p {
+  margin-top: 0.7rem;
+}
+
+.project-status {
+  flex: none;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid #d4e3f3;
+  border-radius: 1rem;
+  background: #eef5fd;
+  color: #274d72;
+  font-size: 0.81rem;
+  font-weight: 650;
+}
+
+.project-back {
+  display: inline-block;
+  margin-bottom: 0.85rem;
+}
+
+.project-form,
+.project-confirmation {
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.project-form label {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.project-form :is(input, textarea, select),
+.area-picker select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #8097ae;
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.project-form textarea {
+  resize: vertical;
+}
+
+.project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.project-record,
+.project-state {
+  margin-bottom: 1.2rem;
+}
+
+.project-record .project-actions,
+.project-state .project-button {
+  margin-top: 0.9rem;
+}
+
+.project-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.project-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.project-facts dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.project-facts dd {
+  font-weight: 600;
+}
+
+.project-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(1rem, 4vw, 1.6rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.project-dialog::backdrop {
+  background: rgb(16 34 56 / 63%);
+}
+
+.project-error {
+  color: #942531;
+  font-weight: 600;
+}
+
+.project-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.2rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.project-section-nav a {
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.35rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.project-section-nav a:hover,
+.project-section-nav a[aria-current='page'] {
+  background: #e4effb;
+  text-decoration: underline;
+}
+
+.authoring-stack,
+.authoring-grid,
+.assessment-grid {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.authoring-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.assessment-grid {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+}
+
+.assessment-panel {
+  border-inline-start: 0.28rem solid #386071;
+}
+
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.section-heading p,
+.evidence-register > p {
+  margin-top: 0.35rem;
+  color: var(--muted);
+}
+
+.authoring-notice {
+  margin-bottom: 0.6rem;
+  color: #176047;
+  font-weight: 650;
+}
+
+.record-fields {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.65rem;
+}
+
+.record-list,
+.assessment-questions {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.record-title {
+  font-weight: 650;
+  white-space: pre-wrap;
+}
+
+.record-action {
+  padding: 0.15rem 0.3rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.record-action:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.coverage-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.65rem;
+  margin: 0.8rem 0;
+}
+
+.coverage-numbers div {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #f3f7fb;
+}
+
+.coverage-numbers dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.coverage-numbers dd {
+  font-size: 1.22rem;
+  font-weight: 700;
+}
+
+.coverage-breakdown {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.coverage-breakdown summary,
+.evidence-details summary {
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.evidence-details {
+  margin-top: 0.35rem;
+  font-size: 0.88rem;
+}
+
+.area-picker {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+  max-width: 26rem;
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+
+.assessment-questions li {
+  padding: 0.85rem 0;
+  border-block-start: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.assessment-questions h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.assessment-questions .project-description {
+  margin-top: 0.45rem;
+}
+
+.assessment-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.65rem;
+}
+
+.catalogue-note {
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.evidence-options {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+}
+
+.evidence-options > label {
+  display: flex;
+  align-items: center;
+}
+
+.evidence-options input[type='checkbox'] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 65rem) {
+  .projects-grid,
+  .assessment-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 55rem) {
+  .authoring-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .overview-grid {
