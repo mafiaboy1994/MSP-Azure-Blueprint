@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:msp-azure-blueprint:project:v1alpha1",
+  "title": "MSP Azure Blueprint project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schemaVersion",
+    "metadata",
+    "engagement",
+    "currentState",
+    "targetState",
+    "analysis",
+    "remediation",
+    "provenance"
+  ],
+  "properties": {
+    "schema": { "const": "urn:msp-azure-blueprint:project:v1alpha1" },
+    "schemaVersion": { "const": "v1alpha1" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "createdAt", "updatedAt", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "maxLength": 100, "pattern": "\\S" },
+        "customerAlias": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "$ref": "#/$defs/timestamp" },
+        "updatedAt": { "$ref": "#/$defs/timestamp" },
+        "status": { "enum": ["draft", "inReview", "agreed", "archived"] },
+        "archivedFrom": { "enum": ["draft", "inReview", "agreed"] },
+        "tags": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 30, "pattern": "\\S" }
+        }
+      },
+      "if": { "required": ["archivedFrom"] },
+      "then": { "properties": { "status": { "const": "archived" } } }
+    },
+    "engagement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requirements", "stakeholders", "assumptions", "scope"],
+      "properties": {
+        "requirements": { "$ref": "#/$defs/reservedCollection" },
+        "stakeholders": { "$ref": "#/$defs/reservedCollection" },
+        "assumptions": { "$ref": "#/$defs/reservedCollection" },
+        "scope": { "$ref": "#/$defs/reservedCollection" }
+      }
+    },
+    "currentState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assessmentResponses", "topology", "evidenceReferences"],
+      "properties": {
+        "assessmentResponses": { "$ref": "#/$defs/reservedCollection" },
+        "topology": { "$ref": "#/$defs/topology" },
+        "evidenceReferences": { "$ref": "#/$defs/reservedCollection" }
+      }
+    },
+    "targetState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["designDecisions", "topology", "exceptions"],
+      "properties": {
+        "designDecisions": { "$ref": "#/$defs/reservedCollection" },
+        "topology": { "$ref": "#/$defs/topology" },
+        "exceptions": { "$ref": "#/$defs/reservedCollection" }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleResults", "gaps", "findings"],
+      "properties": {
+        "ruleResults": { "$ref": "#/$defs/reservedCollection" },
+        "gaps": { "$ref": "#/$defs/reservedCollection" },
+        "findings": { "$ref": "#/$defs/reservedCollection" }
+      }
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actions"],
+      "properties": { "actions": { "$ref": "#/$defs/reservedCollection" } }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applicationVersion", "schemaVersion", "rulesetVersion"],
+      "properties": {
+        "applicationVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "schemaVersion": { "const": "v1alpha1" },
+        "rulesetVersion": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "originProjectId": { "$ref": "#/$defs/id" }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$"
+    },
+    "reservedCollection": { "type": "array", "maxItems": 0 },
+    "topology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "relationships"],
+      "properties": {
+        "nodes": { "$ref": "#/$defs/reservedCollection" },
+        "relationships": { "$ref": "#/$defs/reservedCollection" }
+      }
+    }
+  }
+}

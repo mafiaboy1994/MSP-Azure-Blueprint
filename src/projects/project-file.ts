@@ -1,0 +1,289 @@
+import { Validator } from '@cfworker/json-schema';
+import type { Schema } from '@cfworker/json-schema';
+import { assessmentItems, CATALOGUE_VERSION } from '../assessment/catalogue';
+import { PROJECT_SCHEMA, PROJECT_VERSION } from './project';
+import type { Project } from './project';
+import legacySchema from './project.v1alpha1.schema.json' with { type: 'json' };
+import schema from './project.v1alpha2.schema.json' with { type: 'json' };
+
+export const MAX_PROJECT_BYTES = 1024 * 1024;
+export const PROJECT_SIZE_LABEL = '1 MiB';
+const MAX_DEPTH = 12;
+const invalidKeys = new Set(['__proto__', 'constructor', 'prototype']);
+const markup = /<\/?[a-z][^>]*>|<![a-z-][^>]*>/i;
+const validator = new Validator(schema as Schema, '2020-12');
+const legacyValidator = new Validator(legacySchema as Schema, '2020-12');
+validator.addSchema(legacySchema as Schema);
+
+type Document = Record<string, unknown>;
+type Migration = { to: string; transform: (input: Document) => Document };
+
+const migrations = new Map<string, Migration>([
+  [
+    'v1alpha1',
+    {
+      to: PROJECT_VERSION,
+      transform: (input) => {
+        if (!legacyValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha1 schema.',
+          );
+        }
+        return {
+          ...input,
+          schema: PROJECT_SCHEMA,
+          schemaVersion: PROJECT_VERSION,
+          engagement: { ...(input.engagement as Document), purpose: '' },
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: PROJECT_VERSION,
+            catalogueVersion: CATALOGUE_VERSION,
+          },
+        };
+      },
+    },
+  ],
+]);
+
+export class ProjectFileError extends Error {}
+
+function isDocument(value: unknown): value is Document {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function inspectData(value: unknown, depth = 0): void {
+  if (depth > MAX_DEPTH)
+    throw new ProjectFileError('The project data is nested too deeply.');
+  if (typeof value === 'string' && markup.test(value)) {
+    throw new ProjectFileError(
+      'Project text must be plain text. Remove HTML markup and try again.',
+    );
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) inspectData(item, depth + 1);
+  } else if (isDocument(value)) {
+    for (const [key, item] of Object.entries(value)) {
+      if (invalidKeys.has(key))
+        throw new ProjectFileError(
+          'The project contains an unsupported property name.',
+        );
+      inspectData(item, depth + 1);
+    }
+  }
+}
+
+export function validateProject(input: unknown): Project {
+  inspectData(input);
+  const result = validator.validate(input);
+  if (!result.valid) {
+    const location = result.errors[0]?.instanceLocation;
+    const field = location?.match(/^#?(\/[a-zA-Z0-9/]+)$/)?.[1];
+    throw new ProjectFileError(
+      'The project does not match the ' +
+        PROJECT_VERSION +
+        ' schema' +
+        (field ? ' at ' + field : '') +
+        '.',
+    );
+  }
+
+  const project = input as Project;
+  const { createdAt, updatedAt } = project.metadata;
+  if (readTimestamp(updatedAt) < readTimestamp(createdAt)) {
+    throw new ProjectFileError(
+      'The updated date must be on or after the created date.',
+    );
+  }
+  validateAuthoredRecords(project);
+  return project;
+}
+
+function validateAuthoredRecords(project: Project): void {
+  const { engagement, currentState } = project;
+  const records = [
+    ...engagement.requirements,
+    ...engagement.stakeholders,
+    ...engagement.assumptions,
+    ...engagement.scope,
+    ...currentState.assessmentResponses,
+    ...currentState.evidenceReferences,
+  ];
+  const ids = new Set([project.metadata.id.toLowerCase()]);
+  for (const { id } of records) {
+    const key = id.toLowerCase();
+    if (ids.has(key))
+      throw new ProjectFileError(
+        'Project records must have unique identifiers.',
+      );
+    ids.add(key);
+  }
+
+  const items = new Map(assessmentItems.map((item) => [item.id, item]));
+  const seenItems = new Set<string>();
+  const evidenceIds = new Set(
+    currentState.evidenceReferences.map((evidence) => evidence.id),
+  );
+  for (const response of currentState.assessmentResponses) {
+    if (items.get(response.itemId)?.areaId !== response.designArea) {
+      throw new ProjectFileError(
+        'An assessment answer does not match its catalogue item and area.',
+      );
+    }
+    if (seenItems.has(response.itemId)) {
+      throw new ProjectFileError(
+        'Only one answer can be saved for each assessment question.',
+      );
+    }
+    seenItems.add(response.itemId);
+    if (response.evidenceIds.some((id) => !evidenceIds.has(id))) {
+      throw new ProjectFileError(
+        'An assessment answer refers to missing evidence.',
+      );
+    }
+    validateDate(response.assessedOn);
+  }
+
+  for (const evidence of currentState.evidenceReferences) {
+    validateDate(evidence.observedOn);
+    validateDate(evidence.reviewedOn);
+    if (
+      evidence.observedOn &&
+      evidence.reviewedOn &&
+      evidence.reviewedOn < evidence.observedOn
+    ) {
+      throw new ProjectFileError(
+        'The evidence review date must be on or after the source date.',
+      );
+    }
+    if (evidence.type === 'url') {
+      let url: URL | undefined;
+      try {
+        url = new URL(evidence.locator);
+      } catch {
+        /* Report the same error for an invalid or unsupported URL. */
+      }
+      if (
+        !url ||
+        !['https:', 'http:'].includes(url.protocol) ||
+        url.username ||
+        url.password
+      ) {
+        throw new ProjectFileError(
+          'Enter an HTTP or HTTPS evidence URL without sign-in details.',
+        );
+      }
+    }
+  }
+}
+
+function validateDate(date: string | null): void {
+  if (date !== null) {
+    const time = Date.parse(date);
+    if (
+      !Number.isFinite(time) ||
+      new Date(time).toISOString().slice(0, 10) !== date
+    ) {
+      throw new ProjectFileError(
+        'The assessment contains an invalid calendar date.',
+      );
+    }
+  }
+}
+
+function readTimestamp(timestamp: string): number {
+  const time = Date.parse(timestamp);
+  if (
+    !Number.isFinite(time) ||
+    new Date(time).toISOString().slice(0, 19) !== timestamp.slice(0, 19)
+  ) {
+    throw new ProjectFileError('The project contains an invalid timestamp.');
+  }
+  return time;
+}
+
+export function readVersionedProject(input: unknown): Project {
+  if (
+    !isDocument(input) ||
+    !Object.hasOwn(input, 'schemaVersion') ||
+    typeof input.schemaVersion !== 'string'
+  ) {
+    throw new ProjectFileError(
+      'A project JSON file must declare its schema version.',
+    );
+  }
+
+  let current = input;
+  let version = input.schemaVersion;
+  if (version === PROJECT_VERSION) return validateProject(current);
+
+  inspectData(current);
+  const visited = new Set<string>();
+  while (version !== PROJECT_VERSION) {
+    const migration = migrations.get(version);
+    if (!migration) {
+      throw new ProjectFileError(
+        'This project uses an unsupported schema version. This app supports ' +
+          PROJECT_VERSION +
+          '.',
+      );
+    }
+    if (visited.has(version))
+      throw new ProjectFileError('The project migration could not complete.');
+    visited.add(version);
+    current = migration.transform(current);
+    version = migration.to;
+    if (current.schemaVersion !== version) {
+      throw new ProjectFileError(
+        'The project migration did not produce the expected schema version.',
+      );
+    }
+  }
+  return validateProject(current);
+}
+
+export async function readProjectFile(
+  file: Pick<Blob, 'size' | 'text'>,
+): Promise<{ project: Project; migratedFrom?: string }> {
+  if (file.size > MAX_PROJECT_BYTES) {
+    throw new ProjectFileError(
+      'Choose a project JSON file of ' + PROJECT_SIZE_LABEL + ' or less.',
+    );
+  }
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    throw new ProjectFileError(
+      'The selected file could not be read. Choose it again and retry.',
+    );
+  }
+
+  let input: unknown;
+  try {
+    input = JSON.parse(text);
+  } catch {
+    throw new ProjectFileError('The selected file is not valid JSON.');
+  }
+  const project = readVersionedProject(input);
+  const version = (input as Document).schemaVersion as string;
+  return {
+    project,
+    migratedFrom: version === PROJECT_VERSION ? undefined : version,
+  };
+}
+
+export function serializeProject(project: Project): string {
+  return portableJson(validateProject(project));
+}
+
+export function portableJson(project: Project): string {
+  const json = JSON.stringify(project, null, 2) + '\n';
+  if (new TextEncoder().encode(json).length > MAX_PROJECT_BYTES) {
+    throw new ProjectFileError(
+      'The project exceeds ' +
+        PROJECT_SIZE_LABEL +
+        '. Shorten long notes or remove unused records.',
+    );
+  }
+  return json;
+}
