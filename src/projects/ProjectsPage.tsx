@@ -161,7 +161,8 @@ function ProjectDashboard() {
         >
           <p>
             Create a local copy of Northwind Cycle Works with example
-            requirements, evidence and current-state answers.
+            requirements, evidence, current-state answers and a proposed landing
+            zone.
           </p>
         </ConfirmProjectAction>
       )}

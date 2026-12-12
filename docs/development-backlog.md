@@ -107,6 +107,8 @@ Acceptance criteria:
 
 ## WP04 — Target-state designer and decision register
 
+**Status:** Implemented and verified locally.
+
 Outcome: an architect can define and review a target landing zone.
 
 Scope:

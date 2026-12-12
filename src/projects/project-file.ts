@@ -1,10 +1,12 @@
 import { Validator } from '@cfworker/json-schema';
 import type { Schema } from '@cfworker/json-schema';
 import { assessmentItems, CATALOGUE_VERSION } from '../assessment/catalogue';
+import { targetIssue } from '../target/target';
 import { PROJECT_SCHEMA, PROJECT_VERSION } from './project';
 import type { Project } from './project';
 import legacySchema from './project.v1alpha1.schema.json' with { type: 'json' };
-import schema from './project.v1alpha2.schema.json' with { type: 'json' };
+import assessmentSchema from './project.v1alpha2.schema.json' with { type: 'json' };
+import schema from './project.v1alpha3.schema.json' with { type: 'json' };
 
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const PROJECT_SIZE_LABEL = '1 MiB';
@@ -13,7 +15,13 @@ const invalidKeys = new Set(['__proto__', 'constructor', 'prototype']);
 const markup = /<\/?[a-z][^>]*>|<![a-z-][^>]*>/i;
 const validator = new Validator(schema as Schema, '2020-12');
 const legacyValidator = new Validator(legacySchema as Schema, '2020-12');
+const assessmentValidator = new Validator(
+  assessmentSchema as Schema,
+  '2020-12',
+);
+assessmentValidator.addSchema(legacySchema as Schema);
 validator.addSchema(legacySchema as Schema);
+validator.addSchema(assessmentSchema as Schema);
 
 type Document = Record<string, unknown>;
 type Migration = { to: string; transform: (input: Document) => Document };
@@ -22,7 +30,7 @@ const migrations = new Map<string, Migration>([
   [
     'v1alpha1',
     {
-      to: PROJECT_VERSION,
+      to: 'v1alpha2',
       transform: (input) => {
         if (!legacyValidator.validate(input).valid) {
           throw new ProjectFileError(
@@ -31,13 +39,35 @@ const migrations = new Map<string, Migration>([
         }
         return {
           ...input,
-          schema: PROJECT_SCHEMA,
-          schemaVersion: PROJECT_VERSION,
+          schema: assessmentSchema.$id,
+          schemaVersion: 'v1alpha2',
           engagement: { ...(input.engagement as Document), purpose: '' },
           provenance: {
             ...(input.provenance as Document),
-            schemaVersion: PROJECT_VERSION,
+            schemaVersion: 'v1alpha2',
             catalogueVersion: CATALOGUE_VERSION,
+          },
+        };
+      },
+    },
+  ],
+  [
+    'v1alpha2',
+    {
+      to: PROJECT_VERSION,
+      transform: (input) => {
+        if (!assessmentValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha2 schema.',
+          );
+        }
+        return {
+          ...input,
+          schema: PROJECT_SCHEMA,
+          schemaVersion: PROJECT_VERSION,
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: PROJECT_VERSION,
           },
         };
       },
@@ -99,7 +129,7 @@ export function validateProject(input: unknown): Project {
 }
 
 function validateAuthoredRecords(project: Project): void {
-  const { engagement, currentState } = project;
+  const { engagement, currentState, targetState } = project;
   const records = [
     ...engagement.requirements,
     ...engagement.stakeholders,
@@ -107,6 +137,10 @@ function validateAuthoredRecords(project: Project): void {
     ...engagement.scope,
     ...currentState.assessmentResponses,
     ...currentState.evidenceReferences,
+    ...targetState.topology.nodes,
+    ...targetState.topology.relationships,
+    ...targetState.designDecisions,
+    ...targetState.exceptions,
   ];
   const ids = new Set([project.metadata.id.toLowerCase()]);
   for (const { id } of records) {
@@ -174,6 +208,18 @@ function validateAuthoredRecords(project: Project): void {
       }
     }
   }
+
+  for (const decision of targetState.designDecisions)
+    validateDate(decision.decidedOn);
+  for (const exception of targetState.exceptions) {
+    validateDate(exception.approvedOn);
+    validateDate(exception.reviewOn);
+  }
+  const issue = targetIssue(
+    targetState,
+    new Set(engagement.requirements.map(({ id }) => id)),
+  );
+  if (issue) throw new ProjectFileError(issue);
 }
 
 function validateDate(date: string | null): void {
@@ -184,7 +230,7 @@ function validateDate(date: string | null): void {
       new Date(time).toISOString().slice(0, 10) !== date
     ) {
       throw new ProjectFileError(
-        'The assessment contains an invalid calendar date.',
+        'The project contains an invalid calendar date.',
       );
     }
   }

@@ -28,6 +28,12 @@ export function App() {
   const title = project
     ? projectSections[project.section]
     : (route?.label ?? 'Page not found');
+  const activeNavigation =
+    project?.section === 'assessment'
+      ? 'current-state'
+      : project?.section === 'target'
+        ? 'target-state'
+        : route?.id;
   const main = useRef<HTMLElement>(null);
   const previousHash = useRef(hash);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
@@ -77,16 +83,12 @@ export function App() {
                   href={
                     project && item.id === 'current-state'
                       ? projectHref(project.id, 'assessment')
-                      : routeHref(item)
+                      : project && item.id === 'target-state'
+                        ? projectHref(project.id, 'target')
+                        : routeHref(item)
                   }
                   aria-current={
-                    (
-                      project?.section === 'assessment'
-                        ? item.id === 'current-state'
-                        : route?.id === item.id
-                    )
-                      ? 'page'
-                      : undefined
+                    activeNavigation === item.id ? 'page' : undefined
                   }
                 >
                   {item.label}

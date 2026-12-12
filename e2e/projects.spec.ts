@@ -44,7 +44,7 @@ test('a saved project can reopen, export and import as a separate project', asyn
   const path = await download.path();
   const bytes = await readFile(path);
   expect(JSON.parse(bytes.toString())).toMatchObject({
-    schemaVersion: 'v1alpha2',
+    schemaVersion: 'v1alpha3',
     metadata: { name, customerAlias: 'Fictional Thistlewick' },
   });
 

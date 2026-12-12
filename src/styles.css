@@ -476,6 +476,66 @@ main:focus-visible {
   text-decoration: underline;
 }
 
+.target-panel {
+  border-inline-start: 0.28rem solid #145fa8;
+}
+
+.target-views button[aria-pressed='true'] {
+  background: #e4effb;
+  font-weight: 750;
+}
+
+.target-group {
+  margin-top: 1rem;
+}
+
+.target-group h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.03rem;
+}
+
+.target-records > li > div:first-child {
+  flex: 1 1 19rem;
+  min-width: 0;
+}
+
+.target-record-actions {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+}
+
+.target-facts {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: 0.3rem;
+}
+
+.target-facts dt {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.target-facts dd {
+  white-space: pre-wrap;
+}
+
+.target-facts dd > ul {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+}
+
+.target-facts dd li {
+  display: list-item;
+  padding: 0;
+  border: 0;
+}
+
+.target-links {
+  max-height: 12rem;
+  overflow: auto;
+}
+
 .authoring-stack,
 .authoring-grid,
 .assessment-grid {

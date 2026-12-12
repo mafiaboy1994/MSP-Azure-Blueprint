@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AssessmentView } from '../assessment/AssessmentView';
 import { EngagementView } from '../engagement/EngagementView';
+import { TargetView } from '../target/TargetView';
 import {
   projectHref,
   projectSections,
@@ -24,7 +25,7 @@ import {
   setProjectArchived,
   statusName,
 } from './project';
-import type { Project } from './project';
+import type { EditableProjectSection, Project } from './project';
 import { serializeProject } from './project-file';
 import { projectRepository } from './project-repository';
 import type { SavedProject } from './project-repository';
@@ -33,6 +34,21 @@ type ProjectState =
   | { status: 'loading' }
   | { status: 'ready'; saved: SavedProject }
   | { status: 'failed'; message: string };
+
+const sectionDescriptions = {
+  engagement:
+    'Record the outcomes and constraints that will guide the landing-zone design.',
+  assessment:
+    'Record what you know about the estate and the evidence behind each answer.',
+  target:
+    'Design the proposed landing zone and record the decisions and exceptions behind it.',
+};
+
+const saveMessages: Record<EditableProjectSection, string> = {
+  engagement: 'Engagement saved.',
+  currentState: 'Current state saved.',
+  targetState: 'Target state saved.',
+};
 
 export function ProjectPage({
   id,
@@ -74,7 +90,7 @@ export function ProjectPage({
     };
   }, [id]);
 
-  async function saveSection<K extends 'engagement' | 'currentState'>(
+  async function saveSection<K extends EditableProjectSection>(
     key: K,
     value: Project[K],
   ) {
@@ -86,9 +102,7 @@ export function ProjectPage({
       (project) => editProjectSection(project, key, value),
     );
     setState({ status: 'ready', saved });
-    setNotice(
-      key === 'engagement' ? 'Engagement saved.' : 'Current state saved.',
-    );
+    setNotice(saveMessages[key]);
   }
 
   return (
@@ -106,11 +120,7 @@ export function ProjectPage({
               <div>
                 <p className="eyebrow">{state.saved.project.metadata.name}</p>
                 <h1 id="page-title">{projectSections[section]}</h1>
-                <p>
-                  {section === 'engagement'
-                    ? 'Record the outcomes and constraints that will guide the landing-zone design.'
-                    : 'Record what you know about the estate and the evidence behind each answer.'}
-                </p>
+                <p>{sectionDescriptions[section]}</p>
               </div>
             </header>
             <ProjectSectionNavigation id={id} section={section} />
@@ -120,15 +130,23 @@ export function ProjectPage({
             >
               {notice}
             </p>
-            {section === 'engagement' ? (
+            {section === 'engagement' && (
               <EngagementView
                 value={state.saved.project.engagement}
                 onSave={(value) => saveSection('engagement', value)}
               />
-            ) : (
+            )}
+            {section === 'assessment' && (
               <AssessmentView
                 value={state.saved.project.currentState}
                 onSave={(value) => saveSection('currentState', value)}
+              />
+            )}
+            {section === 'target' && (
+              <TargetView
+                value={state.saved.project.targetState}
+                requirements={state.saved.project.engagement.requirements}
+                onSave={(value) => saveSection('targetState', value)}
               />
             )}
           </>

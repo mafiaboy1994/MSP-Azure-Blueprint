@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:msp-azure-blueprint:project:v1alpha3",
+  "title": "MSP Azure Blueprint project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schemaVersion",
+    "metadata",
+    "engagement",
+    "currentState",
+    "targetState",
+    "analysis",
+    "remediation",
+    "provenance"
+  ],
+  "properties": {
+    "schema": { "const": "urn:msp-azure-blueprint:project:v1alpha3" },
+    "schemaVersion": { "const": "v1alpha3" },
+    "metadata": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/metadata"
+    },
+    "engagement": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/properties/engagement"
+    },
+    "currentState": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/properties/currentState"
+    },
+    "targetState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["topology", "designDecisions", "exceptions"],
+      "properties": {
+        "topology": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nodes", "relationships"],
+          "properties": {
+            "nodes": {
+              "type": "array",
+              "maxItems": 240,
+              "items": { "$ref": "#/$defs/node" }
+            },
+            "relationships": {
+              "type": "array",
+              "maxItems": 240,
+              "items": { "$ref": "#/$defs/relationship" }
+            }
+          }
+        },
+        "designDecisions": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/decision" }
+        },
+        "exceptions": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/exception" }
+        }
+      }
+    },
+    "analysis": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/analysis"
+    },
+    "remediation": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/properties/remediation"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicationVersion",
+        "schemaVersion",
+        "catalogueVersion",
+        "rulesetVersion"
+      ],
+      "properties": {
+        "applicationVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "schemaVersion": { "const": "v1alpha3" },
+        "catalogueVersion": { "const": "1.0.0" },
+        "rulesetVersion": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "originProjectId": { "$ref": "#/$defs/id" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "$ref": "urn:msp-azure-blueprint:project:v1alpha1#/$defs/id" },
+    "nullableId": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/id" }] },
+    "scopeNodeIds": {
+      "type": "array",
+      "maxItems": 240,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "scopeNote": { "$ref": "#/$defs/note" },
+    "note": { "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/note" },
+    "requiredNote": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
+    "label": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/label"
+    },
+    "requiredLabel": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/requiredLabel"
+    },
+    "date": { "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/date" },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "purpose",
+        "owner",
+        "subscriptionRole"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": {
+          "enum": [
+            "tenant",
+            "managementGroup",
+            "subscription",
+            "platformCapability",
+            "workloadLandingZone",
+            "externalConnectivity"
+          ]
+        },
+        "name": { "$ref": "#/$defs/requiredLabel" },
+        "purpose": { "$ref": "#/$defs/note" },
+        "owner": { "$ref": "#/$defs/label" },
+        "subscriptionRole": {
+          "enum": [null, "undecided", "platform", "workload"]
+        }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "parentId", "childId"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "const": "parent" },
+        "parentId": { "$ref": "#/$defs/id" },
+        "childId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "statement",
+        "designArea",
+        "rationale",
+        "alternatives",
+        "tradeOffs",
+        "requirementIds",
+        "scopeNodeIds",
+        "scopeNote",
+        "owner",
+        "status",
+        "decidedOn",
+        "supersededById",
+        "supersededFromStatus"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "statement": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha2#/$defs/statement"
+        },
+        "designArea": {
+          "enum": [
+            "billing",
+            "identity",
+            "organisation",
+            "network",
+            "security",
+            "management",
+            "governance",
+            "automation"
+          ]
+        },
+        "rationale": { "$ref": "#/$defs/note" },
+        "alternatives": { "$ref": "#/$defs/note" },
+        "tradeOffs": { "$ref": "#/$defs/note" },
+        "requirementIds": {
+          "type": "array",
+          "maxItems": 60,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "scopeNodeIds": { "$ref": "#/$defs/scopeNodeIds" },
+        "scopeNote": { "$ref": "#/$defs/scopeNote" },
+        "owner": { "$ref": "#/$defs/label" },
+        "status": {
+          "enum": [
+            "unresolved",
+            "proposed",
+            "accepted",
+            "rejected",
+            "superseded"
+          ]
+        },
+        "decidedOn": { "$ref": "#/$defs/date" },
+        "supersededById": { "$ref": "#/$defs/nullableId" },
+        "supersededFromStatus": {
+          "enum": [null, "unresolved", "proposed", "accepted", "rejected"]
+        }
+      }
+    },
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "decisionId",
+        "scopeNodeIds",
+        "scope",
+        "rationale",
+        "compensatingControls",
+        "residualRisk",
+        "approver",
+        "approvedOn",
+        "reviewOn",
+        "status"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/requiredLabel" },
+        "decisionId": { "$ref": "#/$defs/nullableId" },
+        "scopeNodeIds": { "$ref": "#/$defs/scopeNodeIds" },
+        "scope": { "$ref": "#/$defs/scopeNote" },
+        "rationale": { "$ref": "#/$defs/requiredNote" },
+        "compensatingControls": { "$ref": "#/$defs/note" },
+        "residualRisk": { "$ref": "#/$defs/requiredNote" },
+        "approver": { "$ref": "#/$defs/label" },
+        "approvedOn": { "$ref": "#/$defs/date" },
+        "reviewOn": { "type": "string", "$ref": "#/$defs/date" },
+        "status": { "enum": ["proposed", "approved", "closed"] }
+      }
+    }
+  }
+}
