@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:msp-azure-blueprint:inventory-summary:v1alpha1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schemaVersion",
+    "snapshotKey",
+    "scope",
+    "source",
+    "items"
+  ],
+  "properties": {
+    "format": { "const": "msp-azure-blueprint.inventory-summary" },
+    "schemaVersion": { "const": "v1alpha1" },
+    "snapshotKey": { "$ref": "#/$defs/alias" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "rootName"],
+      "properties": {
+        "key": { "$ref": "#/$defs/alias" },
+        "rootName": { "$ref": "#/$defs/label" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "kind", "label", "capturedAt"],
+      "properties": {
+        "key": { "$ref": "#/$defs/alias" },
+        "kind": { "const": "fictional" },
+        "label": { "$ref": "#/$defs/label" },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 240,
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "$defs": {
+    "alias": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "kind", "name", "parentKey"],
+      "properties": {
+        "key": { "$ref": "#/$defs/alias" },
+        "kind": { "enum": ["managementGroup", "subscription"] },
+        "name": { "$ref": "#/$defs/label" },
+        "parentKey": {
+          "anyOf": [{ "$ref": "#/$defs/alias" }, { "type": "null" }]
+        }
+      }
+    }
+  }
+}
