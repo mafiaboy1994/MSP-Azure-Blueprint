@@ -35,7 +35,7 @@ Use **Gap analysis → Findings** to triage a candidate gap or validation result
 
 Open **Reports and exports** from a saved project to preview the customer report and choose architecture diagrams or tables. Use **Print or save PDF** for the report and download the remediation backlog, decision register, or portable project from the same revision.
 
-The current project format is [`v1alpha6`](src/projects/project.v1alpha6.schema.json). The app upgrades saved projects and JSON imports from `v1alpha1` through `v1alpha5`.
+The current project format is [`v1alpha7`](src/projects/project.v1alpha7.schema.json). The app upgrades saved projects and JSON imports from `v1alpha1` through `v1alpha6`.
 
 ## Product journey
 

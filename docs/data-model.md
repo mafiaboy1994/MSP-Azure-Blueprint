@@ -7,10 +7,10 @@ The project model must preserve the difference between authored evidence, author
 The current exported-project schema uses this identifier.
 
 ```text
-urn:msp-azure-blueprint:project:v1alpha6
+urn:msp-azure-blueprint:project:v1alpha7
 ```
 
-WP07 adds findings and remediation actions. External validators register all six schema versions. [WP07](../src/projects/project.v1alpha6.schema.json) · [WP06](../src/projects/project.v1alpha5.schema.json) · [WP05](../src/projects/project.v1alpha4.schema.json) · [WP04](../src/projects/project.v1alpha3.schema.json) · [WP03](../src/projects/project.v1alpha2.schema.json) · [WP02](../src/projects/project.v1alpha1.schema.json)
+WP11 adds a separate inventory evidence register. External validators register all seven project schema versions and the [inventory summary schema](../src/inventory/inventory-summary.v1alpha1.schema.json). [WP11](../src/projects/project.v1alpha7.schema.json) · [WP07](../src/projects/project.v1alpha6.schema.json) · [WP06](../src/projects/project.v1alpha5.schema.json) · [WP05](../src/projects/project.v1alpha4.schema.json) · [WP04](../src/projects/project.v1alpha3.schema.json) · [WP03](../src/projects/project.v1alpha2.schema.json) · [WP02](../src/projects/project.v1alpha1.schema.json)
 
 ## Aggregate structure
 
@@ -41,6 +41,10 @@ Project
 │   └── findings
 ├── remediation
 │   └── actions
+├── inventoryEvidence
+│   ├── scope binding
+│   ├── snapshot provenance
+│   └── accepted observations
 └── provenance
     ├── applicationVersion
     ├── schemaVersion
@@ -115,6 +119,14 @@ Fields include:
 - note.
 
 The schema must prohibit dedicated fields for credentials or secrets. Free-text fields cannot guarantee that users never paste sensitive data, so the interface and export flow must warn and guide users.
+
+### Accepted inventory evidence
+
+Each entry in `inventoryEvidence` binds stable source and scope aliases to a current-state root ID. For each accepted capture it retains the snapshot alias, inventory schema version, source kind and label, declared root label, UTC capture time, and a SHA-256 digest of the validated summary. The digest ignores JSON formatting, property order, and item order.
+
+Each accepted observation retains its item alias, observed kind and name, declared parent alias, and any explicitly confirmed current component ID. A parent alias can identify an observation omitted from the accepted selection. A capture and item alias identify one immutable observation within a binding. Later captures can supply a new confirmed link while earlier evidence retains its original link. Accepting a capture and its binding takes a single revision-checked update.
+
+Exports include the accepted observations and their provenance. Copy and import keep the stable aliases and remap current component IDs. Deleted components remain stale through a copy so previous evidence remains readable.
 
 ### Architecture node
 
@@ -277,8 +289,8 @@ An action can implement a change or gather evidence. Findings and actions have a
 
 ```json
 {
-  "schema": "urn:msp-azure-blueprint:project:v1alpha6",
-  "schemaVersion": "v1alpha6",
+  "schema": "urn:msp-azure-blueprint:project:v1alpha7",
+  "schemaVersion": "v1alpha7",
   "metadata": {
     "id": "c0f2cf9a-7df5-41d6-940f-e4ab9229f7bd",
     "name": "Fictional Contoso landing-zone review",
@@ -313,9 +325,10 @@ An action can implement a change or gather evidence. Findings and actions have a
     "findings": []
   },
   "remediation": { "actions": [] },
+  "inventoryEvidence": [],
   "provenance": {
     "applicationVersion": "0.1.0-alpha.1",
-    "schemaVersion": "v1alpha6",
+    "schemaVersion": "v1alpha7",
     "catalogueVersion": "1.0.0",
     "rulesetVersion": null
   }
@@ -333,4 +346,4 @@ An action can implement a change or gather evidence. Findings and actions have a
 - WP05 reads all three earlier formats through their original validators. Migration preserves project IDs, engagement, assessment, and target data. It initialises the authored analysis registers. An assessor can then create explicit comparisons. The next save writes the current format.
 - WP06 migrates `v1alpha4` projects to `v1alpha5` with empty current topology and mapping registers. The existing target design and analysis inputs carry forward. The next save writes `v1alpha5`.
 - WP07 migrates `v1alpha5` projects to `v1alpha6`. The reserved finding and action collections start empty. Existing reviews and architecture mappings carry forward.
-
+- WP11 migrates `v1alpha6` projects to `v1alpha7` with an empty inventory evidence register. All existing project data and authored records carry forward.

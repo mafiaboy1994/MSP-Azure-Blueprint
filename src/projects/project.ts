@@ -6,10 +6,11 @@ import type { ArchitectureDesign } from '../architecture/architecture';
 import { CATALOGUE_VERSION } from '../assessment/catalogue';
 import type { CurrentState } from '../assessment/assessment';
 import type { Engagement } from '../engagement/engagement';
+import type { InventoryEvidenceScope } from '../inventory/inventory-evidence';
 import type { RemediationPlan } from '../planning/planning';
 import type { TargetState } from '../target/target';
 
-export const PROJECT_VERSION = 'v1alpha6';
+export const PROJECT_VERSION = 'v1alpha7';
 export const APPLICATION_VERSION = appPackage.version;
 export const PROJECT_SCHEMA =
   'urn:msp-azure-blueprint:project:' + PROJECT_VERSION;
@@ -54,6 +55,7 @@ export interface Project {
   architecture: ArchitectureDesign;
   analysis: ProjectAnalysis;
   remediation: RemediationPlan;
+  inventoryEvidence: InventoryEvidenceScope[];
   provenance: {
     applicationVersion: string;
     schemaVersion: typeof PROJECT_VERSION;
@@ -100,6 +102,7 @@ export function newProject(details: ProjectDetails): Project {
     analysis: emptyAnalysis(),
     architecture: { mappings: [] },
     remediation: { actions: [] },
+    inventoryEvidence: [],
     provenance: {
       applicationVersion: APPLICATION_VERSION,
       schemaVersion: PROJECT_VERSION,
@@ -205,6 +208,28 @@ export function copyProject(source: Project, duplicate = false): Project {
     if (mapping.targetId) mapping.targetId = remap(mapping.targetId);
   }
 
+  if (copy.inventoryEvidence.length > 0) {
+    const liveCurrentIds = new Set(
+      source.currentState.topology.nodes.map(({ id }) => id),
+    );
+    const missingIds = new Map<string, string>();
+    function remapInventoryId(id: string): string {
+      if (liveCurrentIds.has(id)) return remap(id);
+      // A missing component stays stale in the copy with its own local ID.
+      const mapped = missingIds.get(id) ?? crypto.randomUUID();
+      missingIds.set(id, mapped);
+      return mapped;
+    }
+    for (const scope of copy.inventoryEvidence) {
+      scope.rootId = remapInventoryId(scope.rootId);
+      for (const observation of scope.observations) {
+        if (observation.currentId !== null) {
+          observation.currentId = remapInventoryId(observation.currentId);
+        }
+      }
+    }
+  }
+
   if (duplicate) {
     copy.metadata.name =
       Array.from(copy.metadata.name)
@@ -255,11 +280,9 @@ export type EditableProjectSection =
   | 'architecture'
   | 'remediation';
 
-export function editProjectSection<K extends EditableProjectSection>(
-  project: Project,
-  section: K,
-  value: Project[K],
-): Project {
+export function editProjectSection<
+  K extends EditableProjectSection | 'inventoryEvidence',
+>(project: Project, section: K, value: Project[K]): Project {
   return {
     ...project,
     [section]: value,

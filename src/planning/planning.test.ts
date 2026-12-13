@@ -229,14 +229,16 @@ describe('finding triage and remediation', () => {
 
   it('migrates WP06 without losing architecture or reviews, and validates the original version first', () => {
     const { project } = setup();
+    const { inventoryEvidence, ...wp06 } = project;
+    expect(inventoryEvidence).toEqual([]);
     const legacy = {
-      ...project,
+      ...wp06,
       schema: 'urn:msp-azure-blueprint:project:v1alpha5',
       schemaVersion: 'v1alpha5',
       provenance: { ...project.provenance, schemaVersion: 'v1alpha5' },
     };
     const migrated = readVersionedProject(legacy);
-    expect(migrated.schemaVersion).toBe('v1alpha6');
+    expect(migrated.schemaVersion).toBe('v1alpha7');
     expect(migrated.architecture).toEqual(legacy.architecture);
     expect(migrated.analysis).toEqual(legacy.analysis);
     expect(migrated.remediation.actions).toEqual([]);

@@ -8,6 +8,10 @@ import {
 import { assessmentItems, CATALOGUE_VERSION } from '../assessment/catalogue';
 import { architectureIssue } from '../architecture/architecture';
 import { planningIssue } from '../planning/planning';
+import { inventoryEvidenceIssue } from '../inventory/inventory-evidence';
+import { InventoryValidationError } from '../inventory/inventory-summary';
+import inventorySummarySchema from '../inventory/inventory-summary.v1alpha1.schema.json' with { type: 'json' };
+import { containsMarkup } from '../plain-text';
 import { targetIssue, topologyIssue } from '../target/target';
 import { PROJECT_SCHEMA, PROJECT_VERSION } from './project';
 import type { Project } from './project';
@@ -16,13 +20,13 @@ import assessmentSchema from './project.v1alpha2.schema.json' with { type: 'json
 import targetSchema from './project.v1alpha3.schema.json' with { type: 'json' };
 import analysisSchema from './project.v1alpha4.schema.json' with { type: 'json' };
 import architectureSchema from './project.v1alpha5.schema.json' with { type: 'json' };
-import schema from './project.v1alpha6.schema.json' with { type: 'json' };
+import planningSchema from './project.v1alpha6.schema.json' with { type: 'json' };
+import schema from './project.v1alpha7.schema.json' with { type: 'json' };
 
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const PROJECT_SIZE_LABEL = '1 MiB';
 const MAX_DEPTH = 12;
 const invalidKeys = new Set(['__proto__', 'constructor', 'prototype']);
-const markup = /<\/?[a-z][^>]*>|<![a-z-][^>]*>/i;
 const validator = new Validator(schema as Schema, '2020-12');
 const legacyValidator = new Validator(legacySchema as Schema, '2020-12');
 const metadataValidator = new Validator(
@@ -48,6 +52,7 @@ const architectureValidator = new Validator(
   architectureSchema as Schema,
   '2020-12',
 );
+const planningValidator = new Validator(planningSchema as Schema, '2020-12');
 for (const version of [
   legacySchema,
   assessmentSchema,
@@ -55,9 +60,13 @@ for (const version of [
   analysisSchema,
 ]) {
   architectureValidator.addSchema(version as Schema);
+  planningValidator.addSchema(version as Schema);
   validator.addSchema(version as Schema);
 }
+planningValidator.addSchema(architectureSchema as Schema);
 validator.addSchema(architectureSchema as Schema);
+validator.addSchema(planningSchema as Schema);
+validator.addSchema(inventorySummarySchema as Schema);
 
 type Document = Record<string, unknown>;
 type Migration = { to: string; transform: (input: Document) => Document };
@@ -158,7 +167,7 @@ const migrations = new Map<string, Migration>([
   [
     'v1alpha5',
     {
-      to: PROJECT_VERSION,
+      to: 'v1alpha6',
       transform: (input) => {
         if (!architectureValidator.validate(input).valid) {
           throw new ProjectFileError(
@@ -167,8 +176,31 @@ const migrations = new Map<string, Migration>([
         }
         return {
           ...input,
+          schema: planningSchema.$id,
+          schemaVersion: 'v1alpha6',
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: 'v1alpha6',
+          },
+        };
+      },
+    },
+  ],
+  [
+    'v1alpha6',
+    {
+      to: PROJECT_VERSION,
+      transform: (input) => {
+        if (!planningValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha6 schema.',
+          );
+        }
+        return {
+          ...input,
           schema: PROJECT_SCHEMA,
           schemaVersion: PROJECT_VERSION,
+          inventoryEvidence: [],
           provenance: {
             ...(input.provenance as Document),
             schemaVersion: PROJECT_VERSION,
@@ -188,7 +220,7 @@ function isDocument(value: unknown): value is Document {
 function inspectData(value: unknown, depth = 0): void {
   if (depth > MAX_DEPTH)
     throw new ProjectFileError('The project data is nested too deeply.');
-  if (typeof value === 'string' && markup.test(value)) {
+  if (typeof value === 'string' && containsMarkup(value)) {
     throw new ProjectFileError(
       'Project text must be plain text. Remove HTML markup and try again.',
     );
@@ -224,6 +256,20 @@ export function validateProject(input: unknown): Project {
   const project = input as Project;
   validateMetadataDates(project.metadata);
   validateAuthoredRecords(project);
+  try {
+    const evidenceIssue = inventoryEvidenceIssue(project.inventoryEvidence);
+    if (evidenceIssue) throw new ProjectFileError(evidenceIssue);
+  } catch (error) {
+    if (error instanceof InventoryValidationError) {
+      const path = error.path.startsWith('#/inventoryEvidence/')
+        ? ' at ' + error.path
+        : '';
+      throw new ProjectFileError(
+        'Invalid inventory evidence' + path + '. ' + error.message,
+      );
+    }
+    throw error;
+  }
   return project;
 }
 

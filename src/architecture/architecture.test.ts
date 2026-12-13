@@ -209,7 +209,7 @@ describe('structured architecture comparison', () => {
       },
     };
     const migrated = readVersionedProject(wp05);
-    expect(migrated.schemaVersion).toBe('v1alpha6');
+    expect(migrated.schemaVersion).toBe('v1alpha7');
     expect(migrated.currentState).toEqual(wp05.currentState);
     expect(migrated.targetState).toEqual(wp05.targetState);
     expect(migrated.analysis).toEqual(wp05.analysis);

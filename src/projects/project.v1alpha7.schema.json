@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:msp-azure-blueprint:project:v1alpha7",
+  "title": "MSP Azure Blueprint project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schemaVersion",
+    "metadata",
+    "engagement",
+    "currentState",
+    "targetState",
+    "architecture",
+    "analysis",
+    "remediation",
+    "inventoryEvidence",
+    "provenance"
+  ],
+  "properties": {
+    "schema": {
+      "const": "urn:msp-azure-blueprint:project:v1alpha7"
+    },
+    "schemaVersion": {
+      "const": "v1alpha7"
+    },
+    "metadata": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/metadata"
+    },
+    "engagement": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/engagement"
+    },
+    "currentState": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/currentState"
+    },
+    "targetState": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/targetState"
+    },
+    "architecture": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/architecture"
+    },
+    "analysis": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/analysis"
+    },
+    "remediation": {
+      "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/remediation"
+    },
+    "inventoryEvidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/inventoryScope"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicationVersion",
+        "schemaVersion",
+        "catalogueVersion",
+        "rulesetVersion"
+      ],
+      "properties": {
+        "applicationVersion": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/provenance/properties/applicationVersion"
+        },
+        "schemaVersion": {
+          "const": "v1alpha7"
+        },
+        "catalogueVersion": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/provenance/properties/catalogueVersion"
+        },
+        "rulesetVersion": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/provenance/properties/rulesetVersion"
+        },
+        "originProjectId": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/properties/provenance/properties/originProjectId"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "inventoryScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceKey",
+        "scopeKey",
+        "rootId",
+        "snapshots",
+        "observations"
+      ],
+      "properties": {
+        "sourceKey": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/alias"
+        },
+        "scopeKey": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/alias"
+        },
+        "rootId": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/$defs/id"
+        },
+        "snapshots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/inventorySnapshot"
+          }
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/inventoryObservation"
+          }
+        }
+      }
+    },
+    "inventorySnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshotKey",
+        "digest",
+        "schemaVersion",
+        "sourceKind",
+        "sourceLabel",
+        "capturedAt",
+        "scopeRootName"
+      ],
+      "properties": {
+        "snapshotKey": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/alias"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "schemaVersion": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/properties/schemaVersion"
+        },
+        "sourceKind": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/properties/source/properties/kind"
+        },
+        "sourceLabel": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/label"
+        },
+        "capturedAt": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/properties/source/properties/capturedAt"
+        },
+        "scopeRootName": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/label"
+        }
+      }
+    },
+    "inventoryObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshotKey",
+        "key",
+        "kind",
+        "name",
+        "parentKey",
+        "currentId"
+      ],
+      "properties": {
+        "snapshotKey": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/alias"
+        },
+        "key": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/alias"
+        },
+        "kind": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/item/properties/kind"
+        },
+        "name": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/label"
+        },
+        "parentKey": {
+          "$ref": "urn:msp-azure-blueprint:inventory-summary:v1alpha1#/$defs/item/properties/parentKey"
+        },
+        "currentId": {
+          "$ref": "urn:msp-azure-blueprint:project:v1alpha6#/$defs/nullableId"
+        }
+      }
+    }
+  }
+}
