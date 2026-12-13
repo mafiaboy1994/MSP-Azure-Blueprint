@@ -177,6 +177,17 @@ test('opens migrated WP02 records in place and imports the same file as a copy',
     page.getByText('Continue the existing engagement.'),
   ).toBeVisible();
 
+  await section(page, 'Reports and exports').click();
+  const migratedReport = page.getByRole('article', {
+    name: legacy.metadata.name,
+  });
+  await expect(
+    migratedReport.getByText('0.1.0-alpha.2', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    migratedReport.getByText('0.1.0-alpha.1', { exact: true }),
+  ).toBeVisible();
+
   await page.getByRole('link', { name: 'All projects' }).click();
   await page.getByLabel('Project file').setInputFiles({
     name: 'wp02-project.json',
