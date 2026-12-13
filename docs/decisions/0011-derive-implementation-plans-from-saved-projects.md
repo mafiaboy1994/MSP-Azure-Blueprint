@@ -11,7 +11,9 @@ The target design records decision status and scope. The remediation register re
 
 Generate a draft plan from a single saved project revision and an explicit selection of actions, decisions, and target components. Keep the plan projection read-only. The [implementation plan contract](../implementation-plan.md) defines eligibility, ordering, provenance, and the Markdown handover. A [fictional Northwind input](../fixtures/northwind-implementation-plan.v1.json) and [expected handover](../fixtures/northwind-implementation-plan.expected.md) provide the first rehearsal.
 
-The assessor explicitly selects a decision because a remediation action can reference several findings or requirements. Use accepted and scoped decisions for implementation work. Retain proposed decisions and missing prerequisites as visible blockers. The plan treats imported inventory and WP12 comparisons as evidence for review.
+The assessor explicitly selects a decision because a remediation action can reference several findings or requirements. The selection must be accepted, cover the target scope, and agree with any decision reference on a linked finding. A conflict blocks work and keeps the relevant decisions visible for review. The plan treats imported inventory and WP12 comparisons as evidence for review.
+
+Order and propagate blockers through the saved action dependency IDs. Carry free-text prerequisites as delivery checks. Show the recorded current parent and target parent separately for matched components so a proposed move is clear in the handover.
 
 The plan stays in the browser. Treat authored strings as untrusted when rendering the export. Preserve local references through handover, keep credentials outside the plan, and minimise copied project text. Use the existing project schema and pinned report-revision model. [Export provenance](0007-report-from-one-project-revision.md)
 

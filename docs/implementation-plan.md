@@ -12,25 +12,29 @@ Use one validated saved project and its revision, following the [saved revision 
 | Selection field | Meaning |
 | --- | --- |
 | `actionId` | The ID of one saved remediation action. Include an action at most once. |
-| `decisionId` | The ID of the selected target decision, or null when none has been selected. An implementation action needs an accepted decision to enter the planned sequence. |
+| `decisionId` | The ID of the selected target decision, or null when none has been selected. An implementation action needs an accepted decision for an Included plan status. |
 | `operation` | `createManagementGroup` for a new management group proposed for draft scaffolding, or `manual` for work the engineer will handle separately. |
 | `targetNodeId` | The ID of the selected target component, or null when no component is named. A management-group creation needs a target component. |
 
-An empty selection, duplicate action selection, unknown action or non-null decision or target ID, or invalid operation fails the request before rendering. A valid reference to a proposed, unresolved, rejected, or superseded decision is shown as a blocker for implementation. A selected target component must be in the selected decision's recorded scope for implementation work to proceed. Keep the selected decision visible when its status or scope blocks work. An evidence-gathering action can be planned without a target decision and stays manual.
+Fail the request before rendering if the selection is empty, an action is selected twice, an operation is invalid, or a required or supplied non-null ID cannot be resolved in the saved project. A valid reference to a proposed, unresolved, rejected, or superseded decision is shown as a blocker for implementation. A selected target component must be in the selected decision's recorded scope for implementation work to proceed. Keep the selected decision visible when its status or scope blocks work. An evidence-gathering action can be planned without a target decision and stays manual.
+
+For unfinished implementation work, collect the distinct non-null decision references on the action's linked findings. The selected decision must agree with each of those references. Block the action if any reference differs, including where the findings refer to several decisions. Report the conflicting decisions by ID, statement, and saved status. If the findings supply no decision references, use the explicit selection and apply the status and scope checks above.
 
 Use the recorded action's findings and the union of its requirement references and those on the selected decision as trace links. Preserve each linked finding and its recorded status. A finding or a comparison observation cannot supply an accepted design decision. Read the target topology and architecture mapping for the named component. A target component alone supplies no evidence that it is a new resource.
 
 ## Dependencies and status
 
-Use the saved remediation dependency graph. Order selected actions so a selected prerequisite precedes any action that depends on it, including blocked actions. Break ties by ascending action ID. Treat an invalid graph as an invalid source project.
+Use the saved remediation \x60dependencyIds\x60 graph. Order selected actions so every selected dependency precedes its dependants, including blocked actions. When several actions have no remaining selected dependencies to order, take the one with the lowest action ID. Treat an invalid graph as an invalid source project.
 
 | Plan status | Rule |
 | --- | --- |
-| **Completed** | The action is recorded as completed. Keep it visible as a reference, and use its saved status to satisfy dependencies. |
-| **Blocked** | The action is blocked or deferred, a required owner or acceptance criterion is missing, the implementation decision is missing or fails the status or scope check, or a prerequisite is unavailable. |
-| **Included** | The action has the required information and any unfinished prerequisites appear earlier as included actions. This marks its place in the handover sequence. |
+| **Completed** | The action is recorded as completed. Keep it visible as a historical reference and use its saved status to satisfy dependencies. |
+| **Blocked** | The action is blocked or deferred, a required owner or acceptance criterion is missing, the implementation decision is missing, fails the status or scope check, or conflicts with a linked finding's decision, or a structured dependency is unavailable. |
+| **Included** | The action has the required information and any unfinished structured dependencies appear earlier as included actions. This marks its place in the handover sequence. |
 
-A completed prerequisite counts even when it is outside the selection. An unfinished prerequisite outside the selection blocks the dependant and remains visible by title, reference, and saved status. A selected blocked prerequisite also blocks the dependant. Carry blockers through the graph. Keep the source action status distinct from the plan status. The sequence describes delivery order and preserves any prerequisites that still need to be met.
+A completed dependency counts even when it is outside the selection. An unfinished dependency outside the selection blocks the dependant and remains visible by title, reference, and saved status. A selected blocked dependency also blocks the dependant. Propagate these blockers through \x60dependencyIds\x60. Keep the source action status distinct from the plan status.
+
+Render the action's free-text \x60prerequisites\x60 field as **Delivery checks** for the engineer. This text carries no dependency edges and has no effect on blocker propagation or action order. An **Included** action can still have delivery checks to complete.
 
 Show **Draft scaffold candidate** only for an included implementation action explicitly selected as `createManagementGroup` with these recorded facts:
 
@@ -42,7 +46,9 @@ Show every other item as **Manual**. For an included request for creation that f
 
 ## Markdown handover
 
-Use the title **Draft implementation plan** and record the project name and reference, saved revision, project schema, and plan format. List the actions in dependency order. Show the stable action reference, recorded status, plan status, delivery path, owner, selected target and recorded parent where applicable, selected decision and status where applicable, requirements, findings, dependencies, prerequisites, outcome, and acceptance criteria. Show blockers as separate bullets under the affected action. Render absent facts explicitly when they affect review.
+Use the title **Draft implementation plan** and record the project name and reference, saved revision, project schema, and plan format. List the actions in dependency order. Show the stable action reference, recorded status, plan status, delivery path, owner, selected target and **Target parent** where applicable, selected decision and status where applicable, requirements, findings, dependencies, delivery checks, outcome, and acceptance criteria. Show blockers as separate bullets under the affected action. Render absent facts explicitly when they affect review.
+
+For a target component matched to a current component, show the current component's parent as **Recorded current parent**. Read it from the saved current topology. Show **No recorded parent** if the matched current component has no parent relationship. Use the saved target topology for **Target parent**. A proposed move can therefore show two different parents.
 
 Use stable references alongside labels. List references in ascending ID order. Render the same saved revision and selections deterministically without taking a time from the machine clock. Preserve the frozen revision from preview through download. Reopen against the newly saved revision to pick up changes. The plan is derived from saved records and introduces no project schema change.
 
@@ -52,8 +58,8 @@ Render project labels and authored notes as literal Markdown text. Escape markup
 
 The [fictional input fixture](fixtures/northwind-implementation-plan.v1.json) wraps a valid saved project in `savedProject` and supplies the selections in `selections`. The wrapper is for testing the plan and the nested project uses the existing `v1alpha7` schema. The [expected Markdown handover](fixtures/northwind-implementation-plan.expected.md) shows the following outcomes:
 
-- The selected management-group creation appears first even though the selection lists the move first. Its accepted scoped decision and explicit addition mapping make it a draft scaffold candidate.
-- The dependent subscription move stays manual and blocked. Its decision is proposed and its deferred move-window confirmation is outside the selection.
-- The confirmation remains visible as a prerequisite reference. It has its own recorded status and no generated action.
+- The production management-group creation appears before the subscription move even though the move is first in the selection and has the lower action ID. Its accepted decision and explicit addition mapping make it a draft scaffold candidate. The note to confirm the parent stays visible as a delivery check.
+- The subscription move shows the Northwind recorded root as its current parent and the production group as its target parent. It stays manual and blocked because its decision is proposed and its deferred move-window confirmation is outside the selection.
+- The confirmation remains visible as a dependency reference with its own recorded status. The additional shared operations group stays blocked because its selected ownership decision conflicts with the linked finding's proposed creation decision, even though the selected decision is accepted and covers the same target.
 
 When the generator is implemented, also test repeated output from the same revision, selection reordering, reopening against a new revision, a completed prerequisite outside the selection, a blocked prerequisite within the selection, invalid selections, and authored text that needs escaping or rejection.

@@ -24,6 +24,15 @@
             "source": "Fictional Northwind design review",
             "status": "agreed",
             "acceptanceMeasure": "Record the accepted group placement and a separately reviewed subscription move."
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001311",
+            "category": "delivery",
+            "statement": "Record the ownership and creation decisions for a shared operations group.",
+            "priority": "must",
+            "source": "Fictional Northwind design review",
+            "status": "agreed",
+            "acceptanceMeasure": "The owner and creation decision are recorded separately."
           }
         ],
         "stakeholders": [],
@@ -92,6 +101,14 @@
               "purpose": "Proposed subscription placement",
               "owner": "Northwind platform team",
               "subscriptionRole": "workload"
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001335",
+              "kind": "managementGroup",
+              "name": "Shared operations group",
+              "purpose": "Proposed ownership boundary for shared operations workloads.",
+              "owner": "Northwind operations team",
+              "subscriptionRole": null
             }
           ],
           "relationships": [
@@ -106,6 +123,12 @@
               "kind": "parent",
               "parentId": "10000000-0000-4000-8000-000000001323",
               "childId": "10000000-0000-4000-8000-000000001324"
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001336",
+              "kind": "parent",
+              "parentId": "10000000-0000-4000-8000-000000001322",
+              "childId": "10000000-0000-4000-8000-000000001335"
             }
           ]
         },
@@ -141,6 +164,38 @@
             "decidedOn": null,
             "supersededById": null,
             "supersededFromStatus": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001338",
+            "statement": "Create the shared operations management group.",
+            "designArea": "organisation",
+            "rationale": "Review whether shared operations needs its own management group.",
+            "alternatives": "Keep the existing recorded placement while the design is reviewed.",
+            "tradeOffs": "Sequence the platform change before any subscription move.",
+            "requirementIds": ["10000000-0000-4000-8000-000000001311"],
+            "scopeNodeIds": ["10000000-0000-4000-8000-000000001335"],
+            "scopeNote": "The proposed shared operations group.",
+            "owner": "Northwind operations team",
+            "status": "proposed",
+            "decidedOn": null,
+            "supersededById": null,
+            "supersededFromStatus": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001339",
+            "statement": "Record the owner of the proposed shared operations group.",
+            "designArea": "organisation",
+            "rationale": "Identify who will review the proposed operations boundary.",
+            "alternatives": "Keep the existing recorded placement while the design is reviewed.",
+            "tradeOffs": "Sequence the platform change before any subscription move.",
+            "requirementIds": ["10000000-0000-4000-8000-000000001311"],
+            "scopeNodeIds": ["10000000-0000-4000-8000-000000001335"],
+            "scopeNote": "The proposed shared operations group's ownership.",
+            "owner": "Northwind operations team",
+            "status": "accepted",
+            "decidedOn": "2026-12-13",
+            "supersededById": null,
+            "supersededFromStatus": null
           }
         ],
         "exceptions": []
@@ -167,6 +222,13 @@
             "currentId": "10000000-0000-4000-8000-000000001321",
             "targetId": "10000000-0000-4000-8000-000000001324",
             "note": "The subscription is an existing component under a proposed new parent."
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001337",
+            "intention": "add",
+            "currentId": null,
+            "targetId": "10000000-0000-4000-8000-000000001335",
+            "note": "A planned addition awaiting the creation decision."
           }
         ]
       },
@@ -236,13 +298,42 @@
             "evidenceIds": [],
             "decisionId": "10000000-0000-4000-8000-000000001331",
             "exceptionId": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001342",
+            "origin": {
+              "key": "manual:northwind-operations-group",
+              "classification": "manual",
+              "area": "organisation",
+              "title": "Shared operations group creation is awaiting a decision",
+              "subject": "Shared operations group",
+              "explanation": "The ownership decision is recorded and the separate creation decision is still proposed.",
+              "recommendation": "Review the proposed creation with the recorded owner.",
+              "comparison": {
+                "current": "Shared operations is part of the recorded tenant boundary.",
+                "target": "The target includes a proposed shared operations group.",
+                "method": "Assessor-authored comparison"
+              },
+              "rule": null
+            },
+            "title": "Shared operations group creation is awaiting a decision",
+            "severity": "medium",
+            "confidence": "medium",
+            "disposition": "open",
+            "reason": "Recorded during the fictional Northwind handover review.",
+            "impact": "The delivery engineer needs a decision on the proposed group before scheduling creation.",
+            "context": "Fictional Northwind rehearsal.",
+            "scopeIds": ["10000000-0000-4000-8000-000000001335"],
+            "evidenceIds": [],
+            "decisionId": "10000000-0000-4000-8000-000000001338",
+            "exceptionId": null
           }
         ]
       },
       "remediation": {
         "actions": [
           {
-            "id": "10000000-0000-4000-8000-000000001351",
+            "id": "10000000-0000-4000-8000-000000001349",
             "title": "Move the shared subscription",
             "kind": "implementation",
             "outcome": "The shared subscription is placed under the agreed production group.",
@@ -294,6 +385,23 @@
             "phase": "Foundation",
             "status": "planned",
             "notes": ""
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001353",
+            "title": "Create the shared operations management group",
+            "kind": "implementation",
+            "outcome": "The shared operations group has a separate ownership boundary.",
+            "findingIds": ["10000000-0000-4000-8000-000000001342"],
+            "requirementIds": ["10000000-0000-4000-8000-000000001311"],
+            "acceptanceCriteria": "The shared operations group and its parent match the reviewed creation decision.",
+            "owner": "Northwind operations team",
+            "priorityOverride": null,
+            "effort": "small",
+            "dependencyIds": [],
+            "prerequisites": "Confirm the parent reference with the operations owner before delivery.",
+            "phase": "Foundation",
+            "status": "planned",
+            "notes": ""
           }
         ]
       },
@@ -308,10 +416,16 @@
   },
   "selections": [
     {
-      "actionId": "10000000-0000-4000-8000-000000001351",
+      "actionId": "10000000-0000-4000-8000-000000001349",
       "decisionId": "10000000-0000-4000-8000-000000001331",
       "operation": "manual",
       "targetNodeId": "10000000-0000-4000-8000-000000001324"
+    },
+    {
+      "actionId": "10000000-0000-4000-8000-000000001353",
+      "decisionId": "10000000-0000-4000-8000-000000001339",
+      "operation": "createManagementGroup",
+      "targetNodeId": "10000000-0000-4000-8000-000000001335"
     },
     {
       "actionId": "10000000-0000-4000-8000-000000001350",
