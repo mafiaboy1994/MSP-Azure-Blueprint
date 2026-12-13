@@ -235,7 +235,6 @@ No telemetry, analytics, crash upload, or external AI processing is enabled by d
 ## Product decisions still requiring owner confirmation
 
 - Final public product and repository name.
-- Open-source licence.
 - Whether v0.1 exports a separate Markdown decision register in addition to CSV.
 - Public browser support claims beyond the automated browser coverage in the [testing strategy](testing-strategy.md).
 - Whether project deletion uses a recoverable in-app archive before permanent removal.

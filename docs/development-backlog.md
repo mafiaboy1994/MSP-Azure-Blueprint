@@ -246,6 +246,8 @@ Acceptance criteria:
 
 ## WP10 — Release readiness
 
+**Status:** Candidate review in progress. [Release evidence and approval gates](release-readiness.md)
+
 Outcome: evidence supports a decision on public v0.1 release.
 
 Scope:
