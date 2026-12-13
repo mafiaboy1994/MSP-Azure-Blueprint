@@ -30,7 +30,11 @@ Compare names as stored and parents by stable parent key. A null parent key reco
 
 ### Preserve provenance and project state
 
-Show the scope binding and identify both captures by snapshot key, declared source, and capture time. The same saved pair must produce the same comparison after project export and reimport, including when a project copy remaps its root and confirmed links. The current evidence model can supply the comparison inputs without a project schema change.
+When the assessor opens a comparison, pin it to one saved project revision. Read the binding, both selected captures, and their accepted observations from that revision. Use the same revision for the on-screen comparison and its printable handover, following [Decision 0007](0007-report-from-one-project-revision.md). Show the saved revision, the scope binding, and each capture's snapshot key, declared source, and capture time.
+
+An assessor can reimport the same inventory file and accept more observations. This updates the project's accepted evidence while preserving the capture's key and digest. The open comparison and its printout continue to use the pinned revision. Reopening the pair against the newer saved revision uses the updated accepted evidence.
+
+Exporting the pinned project revision and reimporting it must reproduce the comparison results and capture provenance from the exported evidence. Use the imported project's own revision and remapped local IDs. The current evidence model can supply the comparison inputs without a project schema change.
 
 Treat the comparison as a read-only view of accepted evidence. Leave the current and target states, findings, remediation items, and evidence untouched. The assessor can use the differences to direct follow-up review. Live tenant access requires its own decision and security review.
 
@@ -47,4 +51,8 @@ Import the [baseline capture](../fixtures/northwind-inventory.v1.json) and then 
 | `training-sandbox` | Accepted at baseline only. The follow-up records no accepted observation. |
 | `training-validation` | Accepted at follow-up only. The baseline records no accepted observation. |
 
-In the later engine slice, also test an unaccepted parent, a change of item kind, an ineligible capture pair, repeat imports, and a portable project round trip.
+### Additional acceptance cases for the comparison slice
+
+- **Cross-scope selection.** Save a copy of the follow-up with a different scope key. Keep the same source key, source and root labels, authored root, snapshot key, and capture time. In the same project, the original baseline and original follow-up form an eligible pair. Reject the original baseline paired with the copy, even though the follow-up snapshot key exists in both bindings.
+- **Revision pinning.** Open the original pair with `training-sandbox` accepted at baseline only. Reimport the identical follow-up and accept `training-sandbox`. The open comparison and its printout still show `No accepted observation` on the follow-up side. Opening the pair against the newer revision shows `training-sandbox` on both sides as unchanged. Verify that both capture keys and digests are the same across the two project revisions.
+- **Other cases.** Verify an unaccepted parent, a change of item kind, equal capture times, and a repeat import of the same selection. Round-trip the saved project with the original one-sided acceptance and verify that the same pair reproduces that result.
