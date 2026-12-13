@@ -101,7 +101,7 @@ describe('project report and exports', () => {
           'Record type': 'Report metadata',
           'Project revision': '1',
           'Application version': report.applicationVersion,
-          'Schema version': 'v1alpha6',
+          'Schema version': 'v1alpha7',
           'Catalogue version': '1.0.0',
           'Ruleset version': '1.0.0',
           'Evaluation date': '2026-12-12',

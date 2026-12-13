@@ -331,7 +331,7 @@ describe('authored analysis and compatibility', () => {
       analysis: { ruleResults: [], gaps: [], findings: [] },
     };
     const migrated = readVersionedProject(wp04);
-    expect(migrated.schemaVersion).toBe('v1alpha6');
+    expect(migrated.schemaVersion).toBe('v1alpha7');
     expect(migrated.targetState).toEqual(wp04.targetState);
     expect(migrated.currentState).toEqual(wp04.currentState);
     expect(migrated.analysis.comparisons).toEqual([]);

@@ -1,3 +1,4 @@
+import { containsMarkup } from '../plain-text';
 import { Validator, type Schema } from '@cfworker/json-schema';
 import schema from './inventory-summary.v1alpha1.schema.json' with { type: 'json' };
 
@@ -45,6 +46,16 @@ const errorMessages = {
     'The previously bound root is missing or no longer eligible.',
   'different-bound-root':
     'The selected root differs from the previously bound root.',
+  'unknown-selection': 'Choose an observation from this inventory summary.',
+  'duplicate-selection': 'An inventory observation can be selected only once.',
+  'changed-snapshot':
+    'This snapshot key already identifies different content. Give this capture a new key.',
+  'inconsistent-snapshot':
+    'Saved inventory evidence disagrees with this capture. Check the saved project before continuing.',
+  'different-accepted-link':
+    'A confirmed link can be replaced here when its previous component is stale.',
+  'invalid-evidence-link':
+    'Choose a current component of the same kind within the bound scope.',
   'duplicate-binding': 'This source and scope already have multiple bindings.',
 } as const;
 
@@ -59,6 +70,7 @@ export class InventoryValidationError extends Error {
 }
 
 const maxFileBytes = 1024 * 1024;
+export const MAX_INVENTORY_ITEMS = schema.properties.items.maxItems;
 const validator = new Validator(schema as Schema, '2020-12');
 const knownPath =
   /^#(?:\/(?:format|schemaVersion|snapshotKey)|\/scope(?:\/(?:key|rootName))?|\/source(?:\/(?:key|kind|label|capturedAt))?|\/items(?:\/[0-9]{1,3}(?:\/(?:key|kind|name|parentKey))?)?)?$/;
@@ -154,9 +166,10 @@ const restrictedPatterns = [
   /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/,
 ];
 
-function checkString(value: string, path: string): void {
+export function assertInventoryString(value: string, path: string): void {
   const normalized = value.normalize('NFKC');
   if (
+    containsMarkup(value) ||
     restrictedPatterns.some(
       (pattern) => pattern.test(value) || pattern.test(normalized),
     )
@@ -166,23 +179,26 @@ function checkString(value: string, path: string): void {
 }
 
 function checkStrings(summary: InventorySummary): void {
-  checkString(summary.snapshotKey, '#/snapshotKey');
-  checkString(summary.scope.key, '#/scope/key');
-  checkString(summary.scope.rootName, '#/scope/rootName');
-  checkString(summary.source.key, '#/source/key');
-  checkString(summary.source.label, '#/source/label');
+  assertInventoryString(summary.snapshotKey, '#/snapshotKey');
+  assertInventoryString(summary.scope.key, '#/scope/key');
+  assertInventoryString(summary.scope.rootName, '#/scope/rootName');
+  assertInventoryString(summary.source.key, '#/source/key');
+  assertInventoryString(summary.source.label, '#/source/label');
 
   summary.items.forEach((item, index) => {
     const path = '#/items/' + index;
-    checkString(item.key, path + '/key');
-    checkString(item.name, path + '/name');
+    assertInventoryString(item.key, path + '/key');
+    assertInventoryString(item.name, path + '/name');
     if (item.parentKey !== null) {
-      checkString(item.parentKey, path + '/parentKey');
+      assertInventoryString(item.parentKey, path + '/parentKey');
     }
   });
 }
 
-function checkRelationships(items: readonly InventorySummaryItem[]): void {
+export function checkInventoryRelationships(
+  items: readonly InventorySummaryItem[],
+  { allowUnselectedParents = false } = {},
+): void {
   const byKey = new Map<string, InventorySummaryItem>();
   items.forEach((item, index) => {
     if (byKey.has(item.key)) {
@@ -195,10 +211,10 @@ function checkRelationships(items: readonly InventorySummaryItem[]): void {
   });
 
   items.forEach((item, index) => {
-    if (
-      item.parentKey !== null &&
-      byKey.get(item.parentKey)?.kind !== 'managementGroup'
-    ) {
+    if (item.parentKey === null) return;
+    const parent = byKey.get(item.parentKey);
+    if (!parent && allowUnselectedParents) return;
+    if (parent?.kind !== 'managementGroup') {
       throw new InventoryValidationError(
         'invalid-parent',
         '#/items/' + index + '/parentKey',
@@ -268,6 +284,6 @@ export async function readInventorySummary(
 
   const summary = input as InventorySummary;
   checkStrings(summary);
-  checkRelationships(summary.items);
+  checkInventoryRelationships(summary.items);
   return summary;
 }

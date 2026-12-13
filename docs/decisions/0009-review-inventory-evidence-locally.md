@@ -61,4 +61,4 @@ Use the [fictional Northwind inventory fixture](../fixtures/northwind-inventory.
 
 ## Consequences
 
-The app retains its static, local-first execution model. The agreed inventory contract can be reviewed and tested before implementing the import UI. A project schema change to persist provenance will require an explicit version bump, migration and round-trip tests for existing alpha files, as described in the [data model](../data-model.md#versioning-and-migrations).
+The app retains its static, local-first execution model. The agreed inventory contract can be reviewed and tested before implementing the import UI. Project v1alpha7 persists accepted inventory evidence in its own register and migrates earlier project files, as described in the [data model](../data-model.md#versioning-and-migrations).

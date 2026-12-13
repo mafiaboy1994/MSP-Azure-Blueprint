@@ -158,7 +158,7 @@ describe('target design', () => {
       },
     };
     const migrated = readVersionedProject(wp03);
-    expect(migrated.schemaVersion).toBe('v1alpha6');
+    expect(migrated.schemaVersion).toBe('v1alpha7');
     expect(migrated.metadata).toEqual(wp03.metadata);
     expect(migrated.currentState).toEqual(wp03.currentState);
     expect(migrated.engagement).toEqual(wp03.engagement);
