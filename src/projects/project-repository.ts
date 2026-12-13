@@ -1,5 +1,6 @@
 import {
   portableJson,
+  readProjectMetadata,
   readVersionedProject,
   validateProject,
 } from './project-file';
@@ -13,10 +14,15 @@ export interface SavedProject {
   revision: number;
 }
 
+interface ProjectListing {
+  entries: Project['metadata'][];
+  unreadable: number;
+}
+
 export class ProjectStorageError extends Error {}
 
 export interface ProjectRepository {
-  list(): Promise<SavedProject[]>;
+  list(): Promise<ProjectListing>;
   get(id: string): Promise<SavedProject | undefined>;
   add(project: Project): Promise<SavedProject>;
   update(
@@ -94,10 +100,47 @@ async function transact<T>(
 }
 
 function decode(saved: SavedProject): SavedProject {
+  if (!Number.isSafeInteger(saved.revision) || saved.revision < 1)
+    throw new ProjectStorageError(
+      'The saved project revision could not be read. You can import a backup from Projects.',
+    );
   return {
     project: readVersionedProject(saved.project),
     revision: saved.revision,
   };
+}
+
+function listMetadata(store: IDBObjectStore): Promise<ProjectListing> {
+  return new Promise((resolve, reject) => {
+    const listing: ProjectListing = { entries: [], unreadable: 0 };
+    const request = store.openCursor();
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        listing.entries.sort(
+          (a, b) =>
+            Date.parse(b.updatedAt) - Date.parse(a.updatedAt) ||
+            a.name.localeCompare(b.name),
+        );
+        resolve(listing);
+        return;
+      }
+      const saved = cursor.value as SavedProject | undefined;
+      try {
+        if (
+          !saved ||
+          !Number.isSafeInteger(saved.revision) ||
+          saved.revision < 1
+        )
+          listing.unreadable++;
+        else listing.entries.push(readProjectMetadata(saved.project?.metadata));
+      } catch {
+        listing.unreadable++;
+      }
+      cursor.continue();
+    };
+  });
 }
 
 async function checkRevision(
@@ -117,17 +160,7 @@ async function checkRevision(
 }
 
 export const projectRepository: ProjectRepository = {
-  list: () =>
-    transact('readonly', async (store) => {
-      const entries: SavedProject[] = await resultOf(store.getAll());
-      return entries.map(decode).sort((a, b) => {
-        return (
-          Date.parse(b.project.metadata.updatedAt) -
-            Date.parse(a.project.metadata.updatedAt) ||
-          a.project.metadata.name.localeCompare(b.project.metadata.name)
-        );
-      });
-    }),
+  list: () => transact('readonly', listMetadata),
 
   get: (id) =>
     transact('readonly', async (store) => {

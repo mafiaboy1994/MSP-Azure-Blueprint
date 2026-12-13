@@ -149,6 +149,10 @@ WP06 migrates to `v1alpha5` and saves observed topology and component mappings t
 
 WP07 migrates to `v1alpha6` and saves findings and remediation through the revision-checked project update. Finding provenance captures the source result when it is promoted. The planning module validates the links and dependency graph and derives priority from saved finding ratings. [Findings and remediation decision](decisions/0006-govern-findings-and-plan-remediation.md)
 
+WP08 builds an in-memory report from one loaded project revision. The printable HTML report and both CSVs share its evaluation and provenance. Portable JSON retains the versioned project model and preserves authored array order. [Reporting and export decision](decisions/0007-report-from-one-project-revision.md)
+
+WP09 creates starter profiles using the existing project model. The dashboard reads validated metadata through an IndexedDB cursor and validates the full project when it is opened. Unreadable entries with invalid metadata or a missing revision are counted in the dashboard while other projects stay available. [Starter and storage decision](decisions/0008-generate-starters-and-read-metadata-first.md)
+
 ## Static-hosting constraints
 
 - No server-rendered route is required.

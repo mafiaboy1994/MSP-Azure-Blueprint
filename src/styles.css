@@ -777,14 +777,111 @@ main:focus-visible {
   display: none;
 }
 
+.report-controls,
+.report-cover,
+.report-section {
+  display: grid;
+  min-width: 0;
+  gap: 0.7rem;
+}
+
+.report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.customer-report {
+  width: min(100%, 65rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  overflow-wrap: anywhere;
+}
+
+.report-cover h2 {
+  font-size: clamp(1.65rem, 4vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.report-kicker {
+  color: var(--accent);
+  font-size: 0.87rem;
+  font-weight: 700;
+}
+
+.report-section {
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.report-section h4 {
+  margin-top: 0.3rem;
+}
+
+.report-muted,
+.report-facts dt {
+  color: var(--muted);
+}
+
+.customer-report :is(p, dd) {
+  white-space: pre-wrap;
+}
+
+.report-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.report-facts > div {
+  padding: 0.5rem 0.65rem;
+  border-inline-start: 2px solid var(--line);
+}
+
+.report-facts dt,
+.report-muted {
+  font-size: 0.9rem;
+}
+
+.report-section ul {
+  margin-block: 0;
+}
+
+.report-records {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0;
+  list-style: none;
+}
+
+.report-records > li {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.report-record,
+.report-block {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.report-record-title {
+  font-weight: 700;
+}
+
 @media print {
-  .app-shell:has(.architecture-workspace) {
+  .app-shell:has(:is(.architecture-workspace, .report-workspace)) {
     display: block;
     min-height: 0;
     background: #fff;
   }
 
-  .app-shell:has(.architecture-workspace)
+  .app-shell:has(:is(.architecture-workspace, .report-workspace))
     :is(
       .sidebar,
       .skip-link,
@@ -793,11 +890,13 @@ main:focus-visible {
       .authoring-notice
     ),
   .architecture-workspace
-    :is(.architecture-toolbar, .architecture-editor, .architecture-screen) {
+    :is(.architecture-toolbar, .architecture-editor, .architecture-screen),
+  .app-shell:has(.report-workspace) :is(.projects-heading, .report-controls) {
     display: none;
   }
 
-  .app-shell:has(.architecture-workspace) .main-content {
+  .app-shell:has(:is(.architecture-workspace, .report-workspace))
+    .main-content {
     padding: 0;
   }
 
@@ -805,16 +904,51 @@ main:focus-visible {
     display: block;
   }
 
-  .architecture-print .architecture-table-wrap {
+  :is(.architecture-print, .customer-report) .architecture-table-wrap {
     overflow: visible;
   }
 
-  .architecture-print .architecture-table {
+  :is(.architecture-print, .customer-report) .architecture-table {
     min-width: 0;
   }
 
-  .architecture-print :is(.diagram-row, tr) {
+  :is(.architecture-print, .customer-report) :is(.diagram-row, tr) {
     break-inside: avoid;
+  }
+
+  .report-workspace,
+  .customer-report
+    :is(.report-section, .report-records, .report-record, .report-block) {
+    display: block;
+  }
+
+  .customer-report {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    color: #000;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  .customer-report :is(h2, h3, h4, h5) {
+    break-after: avoid;
+  }
+
+  .customer-report
+    :is(
+      .report-cover,
+      .report-records > li,
+      .report-facts > div,
+      .architecture-changes > li
+    ) {
+    break-inside: avoid;
+  }
+
+  .customer-report :is(h4, .report-facts, .report-records) {
+    margin-block: 0.35rem;
   }
 }
 
@@ -830,6 +964,53 @@ main:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+.starter-choices {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.starter-choices legend {
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.project-form .starter-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.2rem 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+}
+
+.starter-option small {
+  grid-column: 2;
+}
+
+.starter-option input[type='radio'] {
+  width: auto;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+
+.starter-option:has(:checked) {
+  border-color: var(--accent);
+  background: #f1f7fd;
+}
+
+.project-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .analysis-filter {

@@ -6,6 +6,12 @@ export const projectsRoute = {
   label: 'Projects',
 } as const;
 
+export const privacyRoute = {
+  id: 'privacy',
+  path: '/privacy',
+  label: 'Privacy and security',
+} as const;
+
 export const workflowRoutes = [
   { id: 'current-state', path: '/current-state', label: 'Current state' },
   { id: 'target-state', path: '/target-state', label: 'Target state' },
@@ -19,6 +25,7 @@ export const routes = [
   { id: 'overview', path: '/', label: 'Overview' },
   projectsRoute,
   ...workflowRoutes,
+  privacyRoute,
 ] as const;
 
 export type WorkflowRoute = (typeof workflowRoutes)[number];
@@ -44,6 +51,7 @@ export const projectSections = {
   architecture: 'Architecture',
   analysis: 'Gap analysis',
   remediation: 'Remediation',
+  reports: 'Reports and exports',
 } as const;
 
 export type ProjectSection = keyof typeof projectSections;
@@ -72,7 +80,8 @@ export function projectLocationFromHash(
     section === 'target' ||
     section === 'architecture' ||
     section === 'analysis' ||
-    section === 'remediation'
+    section === 'remediation' ||
+    section === 'reports'
   )
     return { id, section };
 }

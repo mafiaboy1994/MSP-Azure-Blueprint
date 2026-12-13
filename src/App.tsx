@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ExampleStage, Overview } from './Example';
 import { ProjectsPage } from './projects/ProjectsPage';
+import { PrivacyPage } from './PrivacyPage';
 import {
   projectHref,
   projectLocationFromHash,
@@ -28,6 +29,7 @@ const projectNavigation: Partial<Record<Route['id'], ProjectSection>> = {
   architecture: 'architecture',
   'gap-analysis': 'analysis',
   remediation: 'remediation',
+  reports: 'reports',
 };
 
 export function App() {
@@ -124,9 +126,11 @@ export function App() {
             {route?.id === 'projects' && (
               <ProjectsPage key={hash} project={project} />
             )}
-            {route && route.id !== 'overview' && route.id !== 'projects' && (
-              <ExampleStage route={route} />
-            )}
+            {route?.id === 'privacy' && <PrivacyPage />}
+            {route &&
+              route.id !== 'overview' &&
+              route.id !== 'projects' &&
+              route.id !== 'privacy' && <ExampleStage route={route} />}
             {!route && (
               <section className="panel recovery">
                 <h1 id="page-title">Page not found</h1>

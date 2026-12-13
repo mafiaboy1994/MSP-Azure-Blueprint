@@ -4,6 +4,7 @@ import { ArchitectureView } from '../architecture/ArchitectureView';
 import { AssessmentView } from '../assessment/AssessmentView';
 import { EngagementView } from '../engagement/EngagementView';
 import { RemediationView } from '../planning/RemediationView';
+import { ReportView } from '../reports/ReportView';
 import { TargetView } from '../target/TargetView';
 import {
   projectHref,
@@ -29,9 +30,10 @@ import {
   statusName,
 } from './project';
 import type { EditableProjectSection, Project } from './project';
-import { serializeProject } from './project-file';
+import { downloadProject } from './project-download';
 import { projectRepository } from './project-repository';
 import type { SavedProject } from './project-repository';
+import { nextProjectStep } from './starters';
 
 type ProjectState =
   | { status: 'loading' }
@@ -50,6 +52,7 @@ const sectionDescriptions = {
   analysis:
     'Compare current and target states, check the proposal, and record your review.',
   remediation: 'Prioritise and organise delivery work from reviewed findings.',
+  reports: 'Preview the customer report and download the handover files.',
 };
 
 const saveMessages: Record<EditableProjectSection, string> = {
@@ -193,6 +196,9 @@ export function ProjectPage({
                 onSave={(value) => saveSection('remediation', value)}
               />
             )}
+            {section === 'reports' && (
+              <ReportView key={state.saved.revision} saved={state.saved} />
+            )}
           </>
         )
       ) : (
@@ -222,6 +228,7 @@ function ProjectRecord({
   const [notice, setNotice] = useState('');
   const { project, revision } = saved;
   const { metadata } = project;
+  const nextStep = nextProjectStep(project);
   const archived = metadata.status === 'archived';
 
   async function run(action: () => Promise<void>) {
@@ -254,6 +261,21 @@ function ProjectRecord({
         <span className="project-status">{statusName[metadata.status]}</span>
       </header>
       <ProjectSectionNavigation id={metadata.id} section="details" />
+      <section
+        className="panel project-next"
+        aria-labelledby="project-next-title"
+      >
+        <div>
+          <h2 id="project-next-title">Suggested next step</h2>
+          <p>{nextStep.instruction}</p>
+        </div>
+        <a
+          className="project-button secondary"
+          href={projectHref(metadata.id, nextStep.section)}
+        >
+          Open {projectSections[nextStep.section].toLowerCase()}
+        </a>
+      </section>
       <section className="panel project-record">
         <h2>Project details</h2>
         {metadata.description && (
@@ -437,26 +459,4 @@ function ProjectSectionNavigation({
       ))}
     </nav>
   );
-}
-
-function downloadProject(project: Project): void {
-  const data = serializeProject(project);
-  const url = URL.createObjectURL(
-    new Blob([data], { type: 'application/json' }),
-  );
-  const slug = project.metadata.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 64);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = (slug || 'blueprint-project') + '.json';
-  document.body.append(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
 }

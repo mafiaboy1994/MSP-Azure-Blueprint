@@ -10,6 +10,7 @@ import type { RemediationPlan } from '../planning/planning';
 import type { TargetState } from '../target/target';
 
 export const PROJECT_VERSION = 'v1alpha6';
+export const APPLICATION_VERSION = appPackage.version;
 export const PROJECT_SCHEMA =
   'urn:msp-azure-blueprint:project:' + PROJECT_VERSION;
 export const MAX_PROJECT_NAME =
@@ -100,7 +101,7 @@ export function newProject(details: ProjectDetails): Project {
     architecture: { mappings: [] },
     remediation: { actions: [] },
     provenance: {
-      applicationVersion: appPackage.version,
+      applicationVersion: APPLICATION_VERSION,
       schemaVersion: PROJECT_VERSION,
       catalogueVersion: CATALOGUE_VERSION,
       rulesetVersion: null,

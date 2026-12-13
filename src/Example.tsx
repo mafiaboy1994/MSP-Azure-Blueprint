@@ -149,6 +149,11 @@ export function ExampleStage({ route }: { route: WorkflowRoute }) {
           <span aria-hidden="true">→</span>
         </a>
       )}
+      {route.id === 'reports' && (
+        <a className="next-link" href={routeHref(projectsRoute)}>
+          Open projects
+        </a>
+      )}
     </>
   );
 }

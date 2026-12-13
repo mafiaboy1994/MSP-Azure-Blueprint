@@ -159,6 +159,18 @@ The release pipeline should fail on:
 - critical automated accessibility failures in core routes; or
 - accidental inclusion of real customer or secret-like fixture data.
 
+## WP09 browser and hardening coverage
+
+| Playwright engine | Automated checks |
+| --- | --- |
+| Chromium | Full production suite, keyboard navigation, mobile reflow, automated accessibility checks, PDF generation, downloads and local storage recovery |
+| Firefox | Blank and greenfield setup, and the brownfield journey from project creation through findings, reports, JSON export and reimport |
+| WebKit | The same starter and handover checks as Firefox |
+
+The Firefox and WebKit runs provide browser-engine coverage. Device-specific Safari behaviour and a manual assistive technology review are part of the release rehearsal.
+
+The local storage tests exercise a rejected write and an unreadable stored entry. The import tests exercise unsafe input and the UTF-8 file limit. A generated fictional project exercises the supported maximum of 240 components in one hierarchy and verifies that a larger valid project is rejected when it exceeds 1 MiB. CI checks dependency advisories through `npm audit --audit-level=high`.
+
 ## Manual release review
 
 Before v0.1:

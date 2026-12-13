@@ -44,12 +44,15 @@ export function HierarchyDiagram({
   side,
   evidence,
   interactive = true,
+  headingLevel = 3,
 }: {
   rows: TreeRow[];
   side: HierarchySide;
   evidence: EvidenceReference[];
   interactive?: boolean;
+  headingLevel?: 3 | 5;
 }) {
+  const GroupHeading = headingLevel === 5 ? 'h5' : 'h3';
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const visible = rows.filter(
     (row) => !interactive || !row.ancestors.some((id) => collapsed.has(id)),
@@ -59,7 +62,7 @@ export function HierarchyDiagram({
     if (!groupRows.length) return null;
     return (
       <>
-        <h3 className="diagram-group-title">{label}</h3>
+        <GroupHeading className="diagram-group-title">{label}</GroupHeading>
         <ul className="architecture-diagram" aria-label={label}>
           {groupRows.map((row) => {
             const { node } = row;

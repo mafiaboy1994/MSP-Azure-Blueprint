@@ -199,6 +199,8 @@ Acceptance criteria:
 
 ## WP08 — Reporting and exports
 
+**Status:** Implemented and verified locally.
+
 Outcome: users can hand off a portable project, customer-readable report, decision register, and delivery backlog.
 
 Scope:
@@ -219,6 +221,8 @@ Acceptance criteria:
 - CSV files open safely in common spreadsheet tools.
 
 ## WP09 — Templates, hardening, and usability
+
+**Status:** Implemented with local verification. Public release gates are tracked in WP10.
 
 Outcome: the complete MVP is understandable and safe for a first-time user.
 

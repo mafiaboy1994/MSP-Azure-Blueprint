@@ -6,6 +6,8 @@ Outputs must help a customer understand what was assessed, what remains unknown,
 
 ## MVP outputs
 
+Open a saved project and choose **Reports and exports**. The preview and downloads use the project revision loaded when the report opens. Reopen the report to pick up edits made in another tab.
+
 ### Portable project JSON
 
 Purpose:
@@ -21,12 +23,12 @@ Requirements:
 - preserve all authored project data;
 - include derived analysis only with its ruleset version;
 - exclude browser-only UI preferences unless intentionally portable;
-- use stable ordering where practical to make textual diffs useful; and
+- sort object keys for useful textual diffs and retain the order of authored arrays; and
 - warn that the file can contain sensitive architecture information.
 
 ### Customer-facing report
 
-The MVP will render a print-optimised HTML report that a user can save as PDF through the browser.
+The report is a print-optimised HTML preview. Choose **Print or save PDF** to open the browser's print dialog. Select **Diagrams** or **Tables** to use that architecture format on screen and in the printout.
 
 Minimum sections:
 
@@ -66,9 +68,13 @@ Minimum columns:
 
 CSV output must defend against spreadsheet formula injection by escaping or neutralising cells that begin with executable formula characters.
 
+Both CSV exports quote every field and escape embedded quotes. Formula-like values receive a visible `Text: ` prefix in the CSV. Portable JSON preserves the original project text. Each export includes the project revision and report provenance. An empty export contains a labelled metadata row. [OWASP CSV Injection guidance](https://community.owasp.org/attacks/CSV_Injection), reviewed 12 December 2026.
+
+Inherited severity uses the highest rated linked finding. The confidence column lists the distinct recorded confidence ratings of the linked findings. Blank ratings indicate that no linked rating was recorded.
+
 ### Decision register
 
-The MVP will export decisions in CSV. A Markdown export remains a pending owner decision.
+The decision register exports all recorded decisions in CSV, including superseded decisions and their replacements. A Markdown export remains a pending owner decision.
 
 Minimum fields:
 
@@ -137,6 +143,8 @@ Reports record:
 - project revision or fingerprint;
 - assessment period; and
 - report generation timestamp.
+
+Checks use the saved evaluation date when one exists. Otherwise they use the report generation date in UTC, which the report labels explicitly. The assessment period comes from the earliest and latest recorded assessment dates. The report shows evidence-reference titles and recorded dates, with source names for standard references. Evidence locators and evidence-register notes stay in the project file.
 
 ## Future outputs
 

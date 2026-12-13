@@ -25,6 +25,13 @@ const invalidKeys = new Set(['__proto__', 'constructor', 'prototype']);
 const markup = /<\/?[a-z][^>]*>|<![a-z-][^>]*>/i;
 const validator = new Validator(schema as Schema, '2020-12');
 const legacyValidator = new Validator(legacySchema as Schema, '2020-12');
+const metadataValidator = new Validator(
+  {
+    $ref: legacySchema.$id + '#/properties/metadata',
+  } as Schema,
+  '2020-12',
+);
+metadataValidator.addSchema(legacySchema as Schema);
 const assessmentValidator = new Validator(
   assessmentSchema as Schema,
   '2020-12',
@@ -215,14 +222,29 @@ export function validateProject(input: unknown): Project {
   }
 
   const project = input as Project;
-  const { createdAt, updatedAt } = project.metadata;
+  validateMetadataDates(project.metadata);
+  validateAuthoredRecords(project);
+  return project;
+}
+
+export function readProjectMetadata(input: unknown): Project['metadata'] {
+  inspectData(input);
+  if (!metadataValidator.validate(input).valid)
+    throw new ProjectFileError('The saved project details could not be read.');
+  const metadata = input as Project['metadata'];
+  validateMetadataDates(metadata);
+  return metadata;
+}
+
+function validateMetadataDates({
+  createdAt,
+  updatedAt,
+}: Project['metadata']): void {
   if (readTimestamp(updatedAt) < readTimestamp(createdAt)) {
     throw new ProjectFileError(
       'The updated date must be on or after the created date.',
     );
   }
-  validateAuthoredRecords(project);
-  return project;
 }
 
 function validateAuthoredRecords(project: Project): void {
@@ -508,7 +530,19 @@ export function serializeProject(project: Project): string {
 }
 
 export function portableJson(project: Project): string {
-  const json = JSON.stringify(project, null, 2) + '\n';
+  const json =
+    JSON.stringify(
+      project,
+      (_key, value: unknown) => {
+        if (!isDocument(value)) return value;
+        return Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, value[key]]),
+        );
+      },
+      2,
+    ) + '\n';
   if (new TextEncoder().encode(json).length > MAX_PROJECT_BYTES) {
     throw new ProjectFileError(
       'The project exceeds ' +
