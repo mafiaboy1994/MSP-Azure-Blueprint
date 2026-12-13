@@ -1,13 +1,12 @@
-import { useMemo, useState } from 'react';
-import type {
-  CurrentComponent,
-  CurrentTopology,
-} from '../architecture/architecture';
-import { hierarchyRows, type TreeRow } from '../architecture/projection';
+import { useMemo } from 'react';
+import type { CurrentTopology } from '../architecture/architecture';
+import { hierarchyRows } from '../architecture/projection';
 import { targetNodeTypes } from '../target/target';
+import { inventoryComponentLabels } from './inventory-component-labels';
 import type { InventoryEvidenceObservation } from './inventory-evidence';
 import {
   inventoryPlacementStatus,
+  matchedComponent,
   type InventoryMatch,
   type InventoryPreview,
 } from './inventory-preview';
@@ -27,16 +26,12 @@ const placementLabels = {
   unresolved: 'Placement unresolved',
 };
 
-function componentLabel(row: TreeRow<CurrentComponent>): string {
-  return row.parent
-    ? row.node.name + ' — under ' + row.parent.name
-    : row.node.name;
-}
-
 export function InventoryObservationReview({
   preview,
   topology,
   recorded,
+  accepted,
+  onSelectionsChange,
   busy,
   canSave,
   onBack,
@@ -46,17 +41,34 @@ export function InventoryObservationReview({
   preview: InventoryPreview;
   topology: CurrentTopology;
   recorded: ReadonlyMap<string, InventoryEvidenceObservation>;
+  accepted: ReadonlyMap<string, string | null>;
+  onSelectionsChange: (next: ReadonlyMap<string, string | null>) => void;
   busy: boolean;
   canSave: boolean;
   onBack: () => void;
   onCancel: () => void;
   onSave: (selections: readonly InventoryAcceptance[]) => void;
 }) {
-  const [accepted, setAccepted] = useState(new Map<string, string | null>());
   const rows = useMemo(() => hierarchyRows(topology), [topology]);
-  const byId = new Map(rows.map((row) => [row.node.id, row]));
+  const root = rows.find(
+    ({ node }) => node.id === preview.binding.rootId,
+  )?.node;
   const scoped = rows.filter((row) =>
     row.ancestors.includes(preview.binding.rootId),
+  );
+  const scopedById = new Map(scoped.map((row) => [row.node.id, row]));
+  const labels = inventoryComponentLabels(rows, scoped);
+  const comparisons = new Map(
+    preview.items.map(({ item, match }) => {
+      const saved = recorded.get(item.key);
+      const currentId = accepted.has(item.key)
+        ? accepted.get(item.key)
+        : saved
+          ? saved.currentId
+          : matchedComponent(match)?.id;
+      const current = currentId ? scopedById.get(currentId) : undefined;
+      return [item.key, current?.node.kind === item.kind ? current : undefined];
+    }),
   );
   const names = new Map<string, number>();
   for (const { item } of preview.items) {
@@ -64,15 +76,13 @@ export function InventoryObservationReview({
   }
 
   function select(key: string, value: string | null) {
-    setAccepted((previous) => new Map(previous).set(key, value));
+    onSelectionsChange(new Map(accepted).set(key, value));
   }
 
   function unselect(key: string) {
-    setAccepted((previous) => {
-      const next = new Map(previous);
-      next.delete(key);
-      return next;
-    });
+    const next = new Map(accepted);
+    next.delete(key);
+    onSelectionsChange(next);
   }
 
   return (
@@ -109,10 +119,7 @@ export function InventoryObservationReview({
             (names.get(item.name) ?? 0) > 1
               ? item.name + ' (' + item.key + ')'
               : item.name;
-          const matching =
-            match.status === 'suggested' || match.status === 'confirmed'
-              ? match.component.id
-              : null;
+          const matching = matchedComponent(match)?.id ?? null;
           const candidates =
             match.status === 'ambiguous'
               ? match.candidates.map(({ id }) => id)
@@ -130,6 +137,11 @@ export function InventoryObservationReview({
           const savedOption = savedId
             ? options.find(({ node }) => node.id === savedId)
             : undefined;
+          const matchStatus = savedId
+            ? savedOption
+              ? 'confirmed'
+              : 'stale-link'
+            : match.status;
           const defaultId = saved
             ? savedId
             : match.status === 'confirmed'
@@ -138,12 +150,11 @@ export function InventoryObservationReview({
           const selectedId = checked
             ? (accepted.get(item.key) ?? null)
             : defaultId;
-          const reviewId = (checked ? selectedId : null) ?? matching;
-          const comparison = reviewId ? byId.get(reviewId) : undefined;
-          const parentId =
-            (item.parentKey && accepted.get(item.parentKey)) ??
-            placement.inventoryParent.matchedCurrentId;
-          const linkedParent = parentId ? byId.get(parentId)?.node : undefined;
+          const comparison = comparisons.get(item.key);
+          const linkedParent =
+            item.parentKey === null
+              ? root
+              : comparisons.get(item.parentKey)?.node;
           const placementStatus = inventoryPlacementStatus(
             comparison,
             linkedParent,
@@ -154,10 +165,10 @@ export function InventoryObservationReview({
               <legend>{title}</legend>
               <p className="inventory-observation-meta">
                 {targetNodeTypes[item.kind]} ·{' '}
-                <strong>{matchLabels[match.status]}</strong>
+                <strong>{matchLabels[matchStatus]}</strong>
                 {saved && ' · Already saved'}
               </p>
-              {match.status === 'ambiguous' && (
+              {!savedId && match.status === 'ambiguous' && (
                 <>
                   <p>
                     {match.conflictingItemKeys.length
@@ -167,16 +178,16 @@ export function InventoryObservationReview({
                   <ul className="inventory-candidates">
                     {recommended.map((candidate) => (
                       <li key={candidate.node.id}>
-                        {componentLabel(candidate)}
+                        {labels.get(candidate.node.id)}
                       </li>
                     ))}
                   </ul>
                 </>
               )}
-              {matching && comparison && (
-                <p>Current match · {byId.get(matching)?.node.name}</p>
+              {!savedId && matching && (
+                <p>Current match · {labels.get(matching)}</p>
               )}
-              {match.status === 'stale-link' && (
+              {matchStatus === 'stale-link' && (
                 <p>
                   The previous component is missing or outside this scope.
                   Review the link before replacing it.
@@ -210,7 +221,7 @@ export function InventoryObservationReview({
                 Accept observation
               </label>
               {savedOption ? (
-                <p>Saved link · {componentLabel(savedOption)}</p>
+                <p>Saved link · {labels.get(savedOption.node.id)}</p>
               ) : options.length > 0 || savedId ? (
                 <label>
                   Current component
@@ -236,7 +247,7 @@ export function InventoryObservationReview({
                             key={candidate.node.id}
                             value={candidate.node.id}
                           >
-                            {componentLabel(candidate)}
+                            {labels.get(candidate.node.id)}
                           </option>
                         ))}
                       </optgroup>
@@ -248,7 +259,7 @@ export function InventoryObservationReview({
                             key={candidate.node.id}
                             value={candidate.node.id}
                           >
-                            {componentLabel(candidate)}
+                            {labels.get(candidate.node.id)}
                           </option>
                         ))}
                       </optgroup>

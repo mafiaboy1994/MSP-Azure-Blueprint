@@ -7,6 +7,7 @@ import {
   type SavedProject,
 } from '../projects/project-repository';
 import { targetNodeTypes } from '../target/target';
+import { inventoryComponentLabels } from './inventory-component-labels';
 import type { InventoryPreview } from './inventory-preview';
 import { InventoryObservationReview } from './InventoryObservationReview';
 import {
@@ -20,15 +21,18 @@ import {
   type InventorySummary,
 } from './inventory-summary';
 
+type ReviewStep = {
+  kind: 'review';
+  summary: InventorySummary;
+  saved: SavedProject;
+  preview: InventoryPreview;
+  accepted: ReadonlyMap<string, string | null>;
+};
+
 type Step =
   | { kind: 'file' }
-  | { kind: 'scope'; summary: InventorySummary }
-  | {
-      kind: 'review';
-      summary: InventorySummary;
-      saved: SavedProject;
-      preview: InventoryPreview;
-    };
+  | { kind: 'scope'; summary: InventorySummary; previousReview?: ReviewStep }
+  | ReviewStep;
 
 function captureTime(value: string) {
   return value.replace('T', ' ').replace(/Z$/, ' UTC');
@@ -185,13 +189,16 @@ function InventoryImportDialog({
         entry.sourceKey === summary.source.key &&
         entry.scopeKey === summary.scope.key,
     );
-  const roots = summary
-    ? hierarchyRows(project.currentState.topology).filter(
-        ({ node }) => node.kind === 'tenant' || node.kind === 'managementGroup',
-      )
-    : [];
-  const boundRoot =
-    existingScope && roots.find(({ node }) => node.id === existingScope.rootId);
+  const hierarchy = summary ? hierarchyRows(project.currentState.topology) : [];
+  const roots = hierarchy.filter(
+    ({ node }) => node.kind === 'tenant' || node.kind === 'managementGroup',
+  );
+  const rootLabels = inventoryComponentLabels(
+    hierarchy,
+    roots,
+    (node) => node.name + ' (' + targetNodeTypes[node.kind] + ')',
+  );
+  const boundRoot = existingScope && rootLabels.get(existingScope.rootId);
   const selectedRootId = existingScope?.rootId ?? rootId;
   const recorded = new Map(
     existingScope?.observations
@@ -229,7 +236,19 @@ function InventoryImportDialog({
         step.summary,
         selectedRootId,
       );
-      setStep({ kind: 'review', summary: step.summary, saved, preview });
+      const previous = step.previousReview;
+      const sameReview =
+        previous?.summary === step.summary &&
+        previous.saved.project.metadata.id === saved.project.metadata.id &&
+        previous.saved.revision === saved.revision &&
+        previous.preview.binding.rootId === preview.binding.rootId;
+      setStep({
+        kind: 'review',
+        summary: step.summary,
+        saved,
+        preview,
+        accepted: sameReview ? previous.accepted : new Map(),
+      });
     } catch (failure) {
       setError({ message: inventoryError(failure) });
     } finally {
@@ -335,7 +354,7 @@ function InventoryImportDialog({
             {step.kind === 'review' && (
               <div>
                 <dt>Current-state root</dt>
-                <dd>{step.preview.scopeRoot.name}</dd>
+                <dd>{rootLabels.get(step.preview.scopeRoot.id)}</dd>
               </div>
             )}
           </dl>
@@ -347,8 +366,7 @@ function InventoryImportDialog({
               {existingScope ? (
                 boundRoot ? (
                   <p>
-                    Previously bound root ·{' '}
-                    <strong>{boundRoot.node.name}</strong>
+                    Previously bound root · <strong>{boundRoot}</strong>
                   </p>
                 ) : (
                   <p role="alert" className="project-error">
@@ -368,10 +386,9 @@ function InventoryImportDialog({
                     onChange={(event) => setRootId(event.currentTarget.value)}
                   >
                     <option value="">Choose a root</option>
-                    {roots.map(({ node, parent }) => (
+                    {roots.map(({ node }) => (
                       <option key={node.id} value={node.id}>
-                        {node.name} ({targetNodeTypes[node.kind]})
-                        {parent && ' — under ' + parent.name}
+                        {rootLabels.get(node.id)}
                       </option>
                     ))}
                   </select>
@@ -420,11 +437,23 @@ function InventoryImportDialog({
               preview={step.preview}
               topology={step.saved.project.currentState.topology}
               recorded={recorded}
+              accepted={step.accepted}
+              onSelectionsChange={(accepted) =>
+                setStep((current) =>
+                  current.kind === 'review'
+                    ? { ...current, accepted }
+                    : current,
+                )
+              }
               busy={busy}
               canSave={!error?.stale}
               onBack={() => {
                 setError(undefined);
-                setStep({ kind: 'scope', summary: step.summary });
+                setStep({
+                  kind: 'scope',
+                  summary: step.summary,
+                  previousReview: step,
+                });
               }}
               onCancel={onCancel}
               onSave={(selections) => void save(selections)}

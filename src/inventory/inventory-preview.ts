@@ -136,7 +136,7 @@ function resolveMatch(
   };
 }
 
-function matchedComponent(
+export function matchedComponent(
   match: InventoryMatch,
 ): ComponentReference | undefined {
   return match.status === 'confirmed' || match.status === 'suggested'

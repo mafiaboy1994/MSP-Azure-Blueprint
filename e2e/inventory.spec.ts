@@ -24,14 +24,15 @@ async function openNorthwind(page: Page) {
   await expect(inventoryRegion(page)).toBeVisible();
 }
 
-async function addReportedSubscription(
+async function addReportedComponent(
   page: Page,
   name: string,
   parent: string,
+  kind = 'subscription',
 ) {
   await page.getByRole('button', { name: 'Add current component' }).click();
   const editor = page.getByRole('dialog', { name: 'Add current component' });
-  await editor.getByLabel('Component type').selectOption('subscription');
+  await editor.getByLabel('Component type').selectOption(kind);
   await editor.getByLabel('Component name').fill(name);
   await editor.getByLabel('Parent component').selectOption({ label: parent });
   await editor.getByLabel('Observation status').selectOption('reported');
@@ -39,12 +40,19 @@ async function addReportedSubscription(
   await expect(editor).toBeHidden();
 }
 
-async function openScope(page: Page) {
+async function openScope(page: Page, capture?: typeof northwind) {
   await inventoryRegion(page)
     .getByRole('button', { name: 'Import inventory' })
     .click();
   const dialog = inventoryDialog(page);
-  await dialog.getByLabel('Inventory summary file').setInputFiles(fixture);
+  const file = capture
+    ? {
+        name: 'northwind-later.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(capture)),
+      }
+    : fixture;
+  await dialog.getByLabel('Inventory summary file').setInputFiles(file);
   await dialog.getByRole('button', { name: 'Validate inventory' }).click();
   await expect(
     dialog.getByRole('heading', { name: 'Confirm inventory scope' }),
@@ -52,8 +60,12 @@ async function openScope(page: Page) {
   return dialog;
 }
 
-async function reviewObservations(page: Page, repeat = false) {
-  const dialog = await openScope(page);
+async function reviewObservations(
+  page: Page,
+  repeat = false,
+  capture?: typeof northwind,
+) {
+  const dialog = await openScope(page, capture);
   if (repeat) {
     await expect(dialog.getByText('Previously bound root')).toContainText(
       'Northwind tenant root',
@@ -106,7 +118,7 @@ test('reviews Northwind matches and parent differences, saves selected evidence,
   await page.getByRole('button', { name: 'Target', exact: true }).click();
   await expect(inventoryRegion(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Current', exact: true }).click();
-  await addReportedSubscription(
+  await addReportedComponent(
     page,
     'Shared services',
     'Existing workloads (Management group)',
@@ -143,9 +155,10 @@ test('reviews Northwind matches and parent differences, saves selected evidence,
     });
     await expect(shared.getByText('Ambiguous match')).toBeVisible();
     await expect(
-      shared
-        .getByRole('listitem')
-        .filter({ hasText: 'Shared services — under Existing workloads' }),
+      shared.getByRole('listitem').filter({
+        hasText:
+          'Shared services — under Northwind tenant root / Existing workloads',
+      }),
     ).toBeVisible();
   }
   const sandbox = dialog.getByRole('group', {
@@ -165,7 +178,7 @@ test('reviews Northwind matches and parent differences, saves selected evidence,
     ],
     [
       'Shared services (shared-services-a)',
-      'Shared services — under Existing workloads',
+      'Shared services — under Northwind tenant root / Existing workloads',
     ],
     ['Training sandbox', null],
   ] as const) {
@@ -195,7 +208,10 @@ test('reviews Northwind matches and parent differences, saves selected evidence,
       name: 'Current component for ' + otherShared,
       exact: true,
     })
-    .selectOption({ label: 'Shared services — under Existing workloads' });
+    .selectOption({
+      label:
+        'Shared services — under Northwind tenant root / Existing workloads',
+    });
   await dialog.getByRole('button', { name: 'Save selected evidence' }).click();
   await expect(dialog.getByRole('alert')).toContainText(
     'only one confirmed inventory item',
@@ -389,11 +405,7 @@ test('rejects a stale inventory save and lets the assessor reload and review aga
 
   const otherTab = await context.newPage();
   await otherTab.goto(page.url());
-  await addReportedSubscription(
-    otherTab,
-    'Northwind revision check',
-    rootLabel,
-  );
+  await addReportedComponent(otherTab, 'Northwind revision check', rootLabel);
   const later = await browserProject(otherTab);
   expect(later.revision).toBe(original.revision + 1);
   await otherTab.close();
@@ -433,4 +445,204 @@ test('rejects a stale inventory save and lets the assessor reload and review aga
   const accepted = await browserProject(page);
   expect(accepted.revision).toBe(later.revision + 1);
   expect(accepted.project.currentState).toEqual(later.project.currentState);
+});
+
+test('compares placements against the links saved with the reviewed capture', async ({
+  page,
+}) => {
+  await openNorthwind(page);
+  await addReportedComponent(
+    page,
+    'Training review workloads',
+    rootLabel,
+    'managementGroup',
+  );
+  await addReportedComponent(
+    page,
+    'Alternate orders subscription',
+    'Training review workloads (Management group)',
+  );
+
+  const original = await reviewObservations(page);
+  const orders = 'Shared orders and test';
+  await original
+    .getByRole('checkbox', {
+      name: 'Accept observation for ' + orders,
+      exact: true,
+    })
+    .check();
+  await original
+    .getByLabel('Current component for ' + orders, { exact: true })
+    .selectOption({
+      label: 'Shared orders and test — under Northwind tenant root',
+    });
+  await original
+    .getByRole('checkbox', {
+      name: 'Accept observation for Existing workloads',
+      exact: true,
+    })
+    .check();
+  await original
+    .getByLabel('Current component for Existing workloads', { exact: true })
+    .selectOption({
+      label: 'Existing workloads — under Northwind tenant root',
+    });
+  await original
+    .getByRole('button', { name: 'Save selected evidence' })
+    .click();
+  await expect(original).toBeHidden();
+
+  const newer = { ...northwind, snapshotKey: 'northwind-review-later-capture' };
+  const later = await reviewObservations(page, true, newer);
+  await later
+    .getByRole('checkbox', {
+      name: 'Accept observation for Existing workloads',
+      exact: true,
+    })
+    .check();
+  await later
+    .getByLabel('Current component for Existing workloads', { exact: true })
+    .selectOption({
+      label: 'Training review workloads — under Northwind tenant root',
+    });
+  await later
+    .getByRole('checkbox', {
+      name: 'Accept observation for ' + orders,
+      exact: true,
+    })
+    .check();
+  await later
+    .getByLabel('Current component for ' + orders, { exact: true })
+    .selectOption({
+      label:
+        'Alternate orders subscription — under Northwind tenant root / Training review workloads',
+    });
+  await expect(
+    later
+      .getByRole('group', { name: orders, exact: true })
+      .getByText('Parent placements agree'),
+  ).toBeVisible();
+  await later.getByRole('button', { name: 'Save selected evidence' }).click();
+  await expect(later).toBeHidden();
+  const before = await browserProject(page);
+
+  const repeated = await reviewObservations(page, true);
+  const order = repeated.getByRole('group', { name: orders, exact: true });
+  await expect(
+    order.getByText(
+      'Saved link · Shared orders and test — under Northwind tenant root',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    order.getByText('Alternate orders subscription', { exact: false }),
+  ).toHaveCount(0);
+  await expect(order.locator('dd')).toHaveText([
+    'Existing workloads',
+    'Northwind tenant root',
+  ]);
+  await expect(order.getByText('Parent placements differ')).toBeVisible();
+  await order.getByRole('checkbox').check();
+  await expect(order.getByText('Parent placements differ')).toBeVisible();
+  await repeated
+    .getByRole('button', { name: 'Save selected evidence' })
+    .click();
+  await expect(repeated).toBeHidden();
+  expect(await browserProject(page)).toEqual(before);
+});
+
+test('gives same-name candidates distinct accessible choices', async ({
+  page,
+}) => {
+  await openNorthwind(page);
+  await addReportedComponent(
+    page,
+    'Shared services',
+    'Existing workloads (Management group)',
+  );
+  await addReportedComponent(
+    page,
+    'Shared services',
+    'Existing workloads (Management group)',
+  );
+  await addReportedComponent(page, 'Shared services', rootLabel);
+
+  const dialog = await reviewObservations(page);
+  const name = 'Shared services (shared-services-a)';
+  const observation = dialog.getByRole('group', { name, exact: true });
+  await expect(observation.getByText('Ambiguous match')).toBeVisible();
+  await observation.getByRole('checkbox').check();
+  const select = observation.getByRole('combobox', {
+    name: 'Current component for ' + name,
+  });
+  await expect(
+    select.getByRole('option', {
+      name: 'Shared services — under Northwind tenant root',
+      exact: true,
+    }),
+  ).toHaveCount(1);
+  const duplicatePath =
+    /^Shared services — under Northwind tenant root \/ Existing workloads · Ref [0-9a-f]{8}(?:-\d+)?$/i;
+  const identicalParents = select.getByRole('option', { name: duplicatePath });
+  await expect(identicalParents).toHaveCount(2);
+  const labels = await identicalParents.allTextContents();
+  expect(new Set(labels).size).toBe(2);
+  await select.selectOption({ label: labels[1]! });
+  const selected = await select.inputValue();
+  await dialog.getByRole('button', { name: 'Save selected evidence' }).click();
+  await expect(dialog).toBeHidden();
+
+  const saved = await browserProject(page);
+  expect(saved.project.inventoryEvidence[0]?.observations).toEqual([
+    expect.objectContaining({ key: 'shared-services-a', currentId: selected }),
+  ]);
+});
+
+test('keeps draft choices when revisiting the same scope and clears them for a different root', async ({
+  page,
+}) => {
+  await openNorthwind(page);
+  const before = await browserProject(page);
+  const dialog = await reviewObservations(page);
+  const orders = 'Shared orders and test';
+  const checkbox = dialog.getByRole('checkbox', {
+    name: 'Accept observation for ' + orders,
+  });
+  const link = dialog.getByLabel('Current component for ' + orders, {
+    exact: true,
+  });
+  await checkbox.check();
+  await link.selectOption({
+    label: 'Shared orders and test — under Northwind tenant root',
+  });
+  const originalLink = await link.inputValue();
+  const back = dialog.getByRole('button', { name: 'Back to scope' });
+  const review = dialog.getByRole('button', { name: 'Review observations' });
+
+  await back.click();
+  await expect(
+    dialog.getByRole('heading', { name: 'Confirm inventory scope' }),
+  ).toBeFocused();
+  await review.click();
+  await expect(
+    dialog.getByRole('heading', { name: 'Review inventory observations' }),
+  ).toBeFocused();
+  await expect(checkbox).toBeChecked();
+  await expect(link).toHaveValue(originalLink);
+  await expect(dialog.getByRole('status')).toHaveText('1 selected');
+
+  await back.click();
+  await dialog.getByLabel('Current-state root', { exact: true }).selectOption({
+    label:
+      'Existing workloads (Management group) — under Northwind tenant root',
+  });
+  await review.click();
+  await expect(checkbox).not.toBeChecked();
+  await expect(dialog.getByRole('status')).toHaveText('0 selected');
+  await expect(
+    dialog.getByRole('button', { name: 'Save selected evidence' }),
+  ).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(await browserProject(page)).toEqual(before);
 });
