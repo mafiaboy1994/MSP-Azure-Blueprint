@@ -296,9 +296,25 @@ Outcome: an assessor can review a small inventory summary against the current st
 - Inventory files containing a copied provider path, a GUID-shaped ID, a URL, or a credential pattern in an allowed text field are rejected before preview. Rejection, cancellation, and failed saves leave the stored project revision intact.
 - Export and reimport preserve the binding, confirmed component links, and evidence provenance. Existing v0.1 project files remain readable with explicit migration tests if the project schema changes.
 
+## WP12 — Drift comparison and reassessment lifecycle
+
+**Status** Scope and comparison contract proposed.
+
+Outcome: an assessor can compare accepted evidence from an earlier and later capture of the same inventory scope and identify changes that warrant review.
+
+### First slice
+
+- Review the [proposed comparison contract](decisions/0010-compare-accepted-inventory-observations.md) and its evidence and scope boundaries.
+- Review the [fictional Northwind follow-up capture](fixtures/northwind-inventory-follow-up.v1.json) alongside the WP11 baseline. The rehearsal covers stable identity across renames and parent moves, duplicate display names, and observations accepted on only one side.
+
+### Later slices
+
+- Build a deterministic comparison of two saved captures on the same scope binding.
+- Let assessors choose a baseline and follow-up in **Architecture → Current** and review the results. Carry the two captures and their provenance into the printable handover.
+- Check the Northwind rehearsal, cross-scope rejection, unchanged authored state and findings, and reproducibility after project export and reimport.
+
 ## Deferred work packages
 
-- **WP12:** Drift comparison and reassessment lifecycle.
 - **WP13:** IaC scaffolding and implementation-plan generation.
 - **WP14:** Controlled deployment, approvals, and audit.
 - **WP15:** Shared MSP Blueprint portfolio integrations.
