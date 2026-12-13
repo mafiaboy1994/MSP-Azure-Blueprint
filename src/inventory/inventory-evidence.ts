@@ -8,6 +8,10 @@ import {
   type InventorySummaryItem,
 } from './inventory-summary';
 
+export function formatInventoryCaptureTime(value: string) {
+  return value.replace('T', ' ').replace(/Z$/, ' UTC');
+}
+
 export interface InventoryEvidenceSnapshot {
   snapshotKey: string;
   digest: string;

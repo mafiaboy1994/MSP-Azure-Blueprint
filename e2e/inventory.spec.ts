@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import northwind from '../docs/fixtures/northwind-inventory.v1.json' with { type: 'json' };
+import northwindFollowUp from '../docs/fixtures/northwind-inventory-follow-up.v1.json' with { type: 'json' };
 import type { SavedProject } from '../src/projects/project-repository';
 
 const fixture = fileURLToPath(
@@ -645,4 +646,214 @@ test('keeps draft choices when revisiting the same scope and clears them for a d
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(await browserProject(page)).toEqual(before);
+});
+
+test('compares Northwind captures and keeps the open results and printout pinned', async ({
+  page,
+  context,
+}) => {
+  await openNorthwind(page);
+  const comparisonPanel = page.getByRole('region', {
+    name: 'Inventory comparison',
+    exact: true,
+  });
+  const chooser = comparisonPanel.getByRole('button', {
+    name: 'Choose captures',
+  });
+  await chooser.click();
+  const picker = page.getByRole('dialog', {
+    name: 'Compare inventory captures',
+  });
+  await expect(
+    picker.getByText(
+      'Save at least two inventory captures for the same scope to open a comparison.',
+    ),
+  ).toBeVisible();
+  await expect(picker.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(chooser).toBeFocused();
+
+  const baselineImport = await reviewObservations(page);
+  for (const checkbox of await baselineImport
+    .getByRole('checkbox', { name: /^Accept observation for/ })
+    .all())
+    await checkbox.check();
+  await baselineImport
+    .getByRole('button', { name: 'Save selected evidence' })
+    .click();
+  await expect(baselineImport).toBeHidden();
+
+  const followUpImport = await reviewObservations(
+    page,
+    true,
+    northwindFollowUp,
+  );
+  for (const checkbox of await followUpImport
+    .getByRole('checkbox', { name: /^Accept observation for/ })
+    .all())
+    await checkbox.check();
+  await followUpImport
+    .getByRole('checkbox', { name: 'Accept observation for Training sandbox' })
+    .uncheck();
+  await followUpImport
+    .getByRole('button', { name: 'Save selected evidence' })
+    .click();
+  await expect(followUpImport).toBeHidden();
+
+  const pinned = await browserProject(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await chooser.focus();
+  await chooser.press('Enter');
+  await expect(
+    picker.getByRole('combobox', { name: 'Inventory scope' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  const baseline = picker.getByRole('combobox', { name: 'Baseline capture' });
+  const followUp = picker.getByRole('combobox', { name: 'Follow-up capture' });
+  await expect(baseline).toBeFocused();
+  await baseline.selectOption(northwindFollowUp.snapshotKey);
+  await followUp.selectOption(northwind.snapshotKey);
+  const run = picker.getByRole('button', { name: 'Open comparison' });
+  await run.press('Enter');
+  const error = picker.getByRole('alert');
+  await expect(error).toHaveText(
+    'The baseline must have an earlier capture time.',
+  );
+  await expect(error).toBeFocused();
+  await baseline.selectOption(northwind.snapshotKey);
+  await followUp.selectOption(northwindFollowUp.snapshotKey);
+
+  const pickerAudit = await new AxeBuilder({ page })
+    .include('dialog[open]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(pickerAudit.violations).toEqual([]);
+  await run.press('Enter');
+  await expect(picker).toBeHidden();
+
+  const result = page.getByRole('region', {
+    name: 'Inventory comparison results',
+  });
+  const table = result.getByRole('table', {
+    name: 'Accepted inventory observations',
+  });
+  const row = (key: string) =>
+    table.getByRole('row').filter({
+      has: page.getByRole('rowheader', { name: key, exact: true }),
+    });
+  await expect(result.getByRole('heading')).toBeFocused();
+  await expect(
+    result.getByText('Saved revision ' + pinned.revision, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    result.getByText(northwind.snapshotKey, { exact: false }),
+  ).toBeVisible();
+  await expect(
+    result.getByText(northwindFollowUp.snapshotKey, { exact: false }),
+  ).toBeVisible();
+  await expect(row('shared-orders-and-test').getByRole('cell')).toHaveText([
+    /Shared orders and test/,
+    /Shared orders and staging/,
+    'Name changed',
+  ]);
+  await expect(row('shared-services-a').getByRole('cell')).toHaveText([
+    /Parent · Existing workloads/,
+    /Scope root · Northwind tenant root/,
+    'Parent changed',
+  ]);
+  await expect(
+    row('shared-services-b').getByRole('cell', {
+      name: 'Unchanged',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(row('training-sandbox').getByRole('cell')).toHaveText([
+    /Training sandbox/,
+    'No accepted observation',
+    'Baseline evidence only',
+  ]);
+  await expect(row('training-validation').getByRole('cell')).toHaveText([
+    'No accepted observation',
+    /Training validation/,
+    'Follow-up evidence only',
+  ]);
+  expect(await browserProject(page)).toEqual(pinned);
+
+  const printButton = result.getByRole('button', { name: 'Print comparison' });
+  await page.keyboard.press('Tab');
+  await expect(printButton).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    result.getByRole('button', { name: 'Close comparison' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    result.getByRole('region', { name: 'Inventory comparison table' }),
+  ).toBeFocused();
+  expect(
+    await result.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth + 1,
+    ),
+  ).toBe(true);
+  const resultAudit = await new AxeBuilder({ page })
+    .include('.inventory-comparison-result')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(resultAudit.violations).toEqual([]);
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(inventoryRegion(other)).toBeVisible();
+  const repeat = await reviewObservations(other, true, northwindFollowUp);
+  await repeat
+    .getByRole('checkbox', { name: 'Accept observation for Training sandbox' })
+    .check();
+  await repeat.getByRole('button', { name: 'Save selected evidence' }).click();
+  await expect(repeat).toBeHidden();
+  const latest = await browserProject(other);
+  expect(latest.revision).toBe(pinned.revision + 1);
+  await other.close();
+
+  await expect(
+    result.getByText('Saved revision ' + pinned.revision, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    row('training-sandbox').getByRole('cell', {
+      name: 'No accepted observation',
+    }),
+  ).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(printButton).toBeHidden();
+  await expect(page.locator('.architecture-print')).toBeHidden();
+  await expect(table).toBeVisible();
+  await expect(
+    row('training-sandbox').getByRole('cell', {
+      name: 'No accepted observation',
+    }),
+  ).toBeVisible();
+  await expect(
+    result.getByText('Saved revision ' + pinned.revision, { exact: true }),
+  ).toBeVisible();
+  await page.emulateMedia({ media: null });
+
+  await chooser.click();
+  await expect(baseline).toHaveValue(northwind.snapshotKey);
+  await expect(followUp).toHaveValue(northwindFollowUp.snapshotKey);
+  await run.click();
+  await expect(result.getByRole('heading')).toBeFocused();
+  await expect(
+    result.getByText('Saved revision ' + latest.revision, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    row('training-sandbox').getByRole('cell', {
+      name: 'Unchanged',
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(await browserProject(page)).toEqual(latest);
+  await result.getByRole('button', { name: 'Close comparison' }).click();
+  await expect(result).toBeHidden();
+  await expect(chooser).toBeFocused();
+  await page.getByRole('button', { name: 'Target', exact: true }).click();
+  await expect(comparisonPanel).toHaveCount(0);
 });

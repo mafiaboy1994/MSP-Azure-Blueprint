@@ -872,8 +872,20 @@ main:focus-visible {
   color: var(--muted);
 }
 
-.architecture-print {
+.architecture-print,
+.architecture-workspace:has(.inventory-comparison-result)
+  .architecture-print-button {
   display: none;
+}
+
+.inventory-comparison-result {
+  min-width: 0;
+}
+
+.inventory-comparison-result caption {
+  padding-block: 0.35rem;
+  text-align: start;
+  font-weight: 650;
 }
 
 .report-controls,
@@ -1003,15 +1015,30 @@ main:focus-visible {
     display: block;
   }
 
-  :is(.architecture-print, .customer-report) .architecture-table-wrap {
+  .architecture-workspace:has(.inventory-comparison-result) .architecture-print,
+  .app-shell:has(.inventory-comparison-result) .projects-heading,
+  .inventory-comparison-actions {
+    display: none;
+  }
+
+  .inventory-comparison-result {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  :is(.architecture-print, .customer-report, .inventory-comparison-result)
+    .architecture-table-wrap {
     overflow: visible;
   }
 
-  :is(.architecture-print, .customer-report) .architecture-table {
+  :is(.architecture-print, .customer-report, .inventory-comparison-result)
+    .architecture-table {
     min-width: 0;
   }
 
-  :is(.architecture-print, .customer-report) :is(.diagram-row, tr) {
+  :is(.architecture-print, .customer-report, .inventory-comparison-result)
+    :is(.diagram-row, tr) {
     break-inside: avoid;
   }
 

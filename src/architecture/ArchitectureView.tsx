@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { InventoryImport } from '../inventory/InventoryImport';
 import type { SavedProject } from '../projects/project-repository';
 import type { ArchitectureDesign, CurrentTopology } from './architecture';
@@ -11,6 +11,10 @@ import {
 import { CurrentHierarchyEditor } from './CurrentHierarchyEditor';
 import { MappingEditor } from './MappingEditor';
 import { architectureChanges, hierarchyRows } from './projection';
+
+const InventoryComparisonView = lazy(
+  () => import('../inventory/InventoryComparisonView'),
+);
 
 const viewLabels = { current: 'Current', target: 'Target', changes: 'Changes' };
 const viewTitles = {
@@ -91,7 +95,7 @@ export function ArchitectureView({
             </button>
           </div>
           <button
-            className="project-button secondary"
+            className="project-button secondary architecture-print-button"
             type="button"
             onClick={() => window.print()}
           >
@@ -107,6 +111,14 @@ export function ArchitectureView({
             onSave={onSaveCurrent}
           />
           <InventoryImport saved={saved} onSaved={onSaveInventory} />
+          <Suspense
+            fallback={<p role="status">Loading inventory comparison…</p>}
+          >
+            <InventoryComparisonView
+              key={project.metadata.id}
+              projectId={project.metadata.id}
+            />
+          </Suspense>
         </>
       )}
       {side === 'changes' && (
