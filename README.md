@@ -31,6 +31,8 @@ Open **Gap analysis** to review the results, link questions to target decisions 
 
 Open **Architecture** to record the current hierarchy and link components to evidence. Switch to **Target** to review the proposed hierarchy or **Changes** to map components and see planned moves, additions, and retirements. Each view has a table and a printable layout.
 
+Under **Architecture → Current**, choose **Import inventory** to review a fictional summary, confirm its scope, and save selected observations. Use the [Northwind inventory fixture](docs/fixtures/northwind-inventory.v1.json) with the fictional starter. The [Northwind rehearsal](docs/decisions/0009-review-inventory-evidence-locally.md#northwind-rehearsal) explains how to exercise competing matches and parent differences.
+
 Use **Gap analysis → Findings** to triage a candidate gap or validation result and record its impact, severity, confidence, and disposition. Open **Remediation** to plan and prioritise implementation or evidence-gathering actions linked to findings and requirements.
 
 Open **Reports and exports** from a saved project to preview the customer report and choose architecture diagrams or tables. Use **Print or save PDF** for the report and download the remediation backlog, decision register, or portable project from the same revision.

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { Project } from '../projects/project';
+import { InventoryImport } from '../inventory/InventoryImport';
+import type { SavedProject } from '../projects/project-repository';
 import type { ArchitectureDesign, CurrentTopology } from './architecture';
 import {
   ChangesDiagram,
@@ -19,16 +20,19 @@ const viewTitles = {
 };
 
 export function ArchitectureView({
-  project,
+  saved,
+  onSaveInventory,
   onSaveCurrent,
   onSaveMappings,
 }: {
-  project: Project;
+  saved: SavedProject;
+  onSaveInventory: (updated: SavedProject) => void;
   onSaveCurrent: (value: CurrentTopology) => Promise<void>;
   onSaveMappings: (value: ArchitectureDesign) => Promise<void>;
 }) {
   const [side, setSide] = useState<keyof typeof viewLabels>('current');
   const [table, setTable] = useState(false);
+  const { project } = saved;
   const current = project.currentState.topology;
   const target = project.targetState.topology;
   const evidence = project.currentState.evidenceReferences;
@@ -96,11 +100,14 @@ export function ArchitectureView({
         </div>
       </div>
       {side === 'current' && (
-        <CurrentHierarchyEditor
-          value={project.currentState}
-          design={project.architecture}
-          onSave={onSaveCurrent}
-        />
+        <>
+          <CurrentHierarchyEditor
+            value={project.currentState}
+            design={project.architecture}
+            onSave={onSaveCurrent}
+          />
+          <InventoryImport saved={saved} onSaved={onSaveInventory} />
+        </>
       )}
       {side === 'changes' && (
         <MappingEditor

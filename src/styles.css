@@ -445,6 +445,105 @@ main:focus-visible {
   color: var(--ink);
 }
 
+.project-dialog-wide {
+  width: min(54rem, calc(100% - 2rem));
+}
+
+.project-dialog-wide > h3 {
+  margin-block: 0.8rem 0.4rem;
+}
+
+.inventory-facts,
+.inventory-parents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.45rem 1rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inventory-facts {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #f2f6fb;
+}
+
+.inventory-facts dt,
+.inventory-parents dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.inventory-facts dd,
+.inventory-parents dd {
+  margin: 0.15rem 0 0;
+}
+
+.inventory-observations {
+  display: grid;
+  gap: 0.65rem;
+  width: 100%;
+  max-height: min(46vh, 29rem);
+  padding: 0.2rem 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.inventory-observation {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem 0.8rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.inventory-observation legend {
+  max-width: 100%;
+  padding-inline: 0.25rem;
+  font-weight: 700;
+}
+
+.inventory-observation-meta,
+.inventory-placement {
+  font-size: 0.88rem;
+}
+
+.inventory-candidates {
+  margin: 0;
+  padding-inline-start: 1.3rem;
+}
+
+.inventory-review-form .inventory-accept {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2rem;
+}
+
+.inventory-review-form .inventory-accept input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.inventory-problem {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+
+.inventory-observations:focus-visible,
+.project-dialog-wide :is(h3, .project-error):focus {
+  outline: 0.16rem solid var(--focus);
+  outline-offset: 0.16rem;
+}
+
 .project-dialog::backdrop {
   background: rgb(16 34 56 / 63%);
 }

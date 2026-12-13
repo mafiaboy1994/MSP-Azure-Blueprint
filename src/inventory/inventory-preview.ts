@@ -144,6 +144,24 @@ function matchedComponent(
     : undefined;
 }
 
+export function inventoryPlacementStatus(
+  current: TreeRow<CurrentComponent> | undefined,
+  inventoryParent: CurrentComponent | undefined,
+): InventoryPlacement['status'] {
+  const parent = current?.parent;
+  if (
+    !current ||
+    !parent ||
+    !inventoryParent ||
+    current.node.observation === 'unknown' ||
+    parent.observation === 'unknown' ||
+    inventoryParent.observation === 'unknown'
+  ) {
+    return 'unresolved';
+  }
+  return parent.id === inventoryParent.id ? 'same' : 'different';
+}
+
 export function buildInventoryPreview(
   summary: InventorySummary,
   topology: CurrentTopology,
@@ -234,16 +252,7 @@ export function buildInventoryPreview(
           : itemsByKey.get(parentKey)!.name,
       matchedCurrentId: matchedParent?.id ?? null,
     };
-    const status =
-      !recordedParent ||
-      !matchedParent ||
-      currentRow?.node.observation === 'unknown' ||
-      recordedParent.observation === 'unknown' ||
-      matchedParent.observation === 'unknown'
-        ? 'unresolved'
-        : recordedParent.id === matchedParent.id
-          ? 'same'
-          : 'different';
+    const status = inventoryPlacementStatus(currentRow, matchedParent);
     const currentParent = recordedParent
       ? componentReference(recordedParent)
       : null;
