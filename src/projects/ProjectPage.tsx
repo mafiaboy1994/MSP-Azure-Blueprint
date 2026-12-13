@@ -173,7 +173,11 @@ export function ProjectPage({
             )}
             {section === 'architecture' && (
               <ArchitectureView
-                project={state.saved.project}
+                saved={state.saved}
+                onSaveInventory={(saved) => {
+                  setNotice('');
+                  setState({ status: 'ready', saved });
+                }}
                 onSaveCurrent={(topology) => {
                   if (state.status !== 'ready') return Promise.resolve();
                   return saveSection('currentState', {

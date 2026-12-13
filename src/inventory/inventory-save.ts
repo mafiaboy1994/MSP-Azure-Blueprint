@@ -16,6 +16,7 @@ import { proposeInventoryScopeBinding } from './inventory-scope';
 import {
   InventoryValidationError,
   type InventorySummary,
+  type InventorySummaryItem,
 } from './inventory-summary';
 
 export interface InventoryAcceptance {
@@ -63,6 +64,85 @@ async function snapshotDigest(summary: InventorySummary): Promise<string> {
   ).join('');
 }
 
+async function snapshotProvenance(
+  summary: InventorySummary,
+): Promise<InventoryEvidenceSnapshot> {
+  return {
+    snapshotKey: summary.snapshotKey,
+    digest: await snapshotDigest(summary),
+    schemaVersion: summary.schemaVersion,
+    sourceKind: summary.source.kind,
+    sourceLabel: summary.source.label,
+    capturedAt: summary.source.capturedAt,
+    scopeRootName: summary.scope.rootName,
+  };
+}
+
+function checkRecordedCapture(
+  scope: InventoryEvidenceScope | undefined,
+  snapshot: InventoryEvidenceSnapshot,
+  items: ReadonlyMap<string, InventorySummaryItem>,
+) {
+  const previousSnapshot = scope?.snapshots.find(
+    (entry) => entry.snapshotKey === snapshot.snapshotKey,
+  );
+  if (previousSnapshot && previousSnapshot.digest !== snapshot.digest) {
+    throw new InventoryValidationError('changed-snapshot', '#/snapshotKey');
+  }
+  if (
+    previousSnapshot &&
+    (previousSnapshot.schemaVersion !== snapshot.schemaVersion ||
+      previousSnapshot.sourceKind !== snapshot.sourceKind ||
+      previousSnapshot.sourceLabel !== snapshot.sourceLabel ||
+      previousSnapshot.capturedAt !== snapshot.capturedAt ||
+      previousSnapshot.scopeRootName !== snapshot.scopeRootName)
+  ) {
+    throw new InventoryValidationError('inconsistent-snapshot', '#/source');
+  }
+  const recorded = new Map(
+    scope?.observations
+      .filter(({ snapshotKey }) => snapshotKey === snapshot.snapshotKey)
+      .map((item) => [item.key, item]),
+  );
+  for (const observation of recorded.values()) {
+    const item = items.get(observation.key);
+    if (
+      !item ||
+      item.kind !== observation.kind ||
+      item.name !== observation.name ||
+      item.parentKey !== observation.parentKey
+    ) {
+      throw new InventoryValidationError('inconsistent-snapshot', '#/items');
+    }
+  }
+  return { previousSnapshot, recorded };
+}
+
+export async function prepareInventoryReview(
+  project: Project,
+  summary: InventorySummary,
+  selectedRootId: string,
+) {
+  const preview = previewProjectInventory(project, summary, selectedRootId);
+  const scope = project.inventoryEvidence.find(
+    (entry) =>
+      entry.sourceKey === preview.binding.sourceKey &&
+      entry.scopeKey === preview.binding.scopeKey,
+  );
+  if (
+    scope?.snapshots.some(
+      ({ snapshotKey }) => snapshotKey === summary.snapshotKey,
+    )
+  ) {
+    checkRecordedCapture(
+      scope,
+      await snapshotProvenance(summary),
+      new Map(summary.items.map((item) => [item.key, item])),
+    );
+  }
+  return preview;
+}
+
 export async function saveInventoryEvidence(
   saved: SavedProject,
   summary: InventorySummary,
@@ -87,16 +167,7 @@ export async function saveInventoryEvidence(
   });
 
   // Finish the asynchronous digest before opening the IndexedDB transaction.
-  const digest = await snapshotDigest(capture);
-  const snapshot: InventoryEvidenceSnapshot = {
-    snapshotKey: capture.snapshotKey,
-    digest,
-    schemaVersion: capture.schemaVersion,
-    sourceKind: capture.source.kind,
-    sourceLabel: capture.source.label,
-    capturedAt: capture.source.capturedAt,
-    scopeRootName: capture.scope.rootName,
-  };
+  const snapshot = await snapshotProvenance(capture);
 
   return repository.update(
     saved.project.metadata.id,
@@ -115,42 +186,11 @@ export async function saveInventoryEvidence(
           scope.scopeKey === binding.scopeKey,
       );
       const snapshots = previous?.snapshots ?? [];
-      const previousSnapshot = snapshots.find(
-        (entry) => entry.snapshotKey === snapshot.snapshotKey,
+      const { previousSnapshot, recorded } = checkRecordedCapture(
+        previous,
+        snapshot,
+        items,
       );
-      if (previousSnapshot && previousSnapshot.digest !== digest) {
-        throw new InventoryValidationError('changed-snapshot', '#/snapshotKey');
-      }
-
-      const recorded = new Map(
-        previous?.observations
-          .filter(({ snapshotKey }) => snapshotKey === snapshot.snapshotKey)
-          .map((item) => [item.key, item]),
-      );
-      if (
-        previousSnapshot &&
-        (previousSnapshot.schemaVersion !== snapshot.schemaVersion ||
-          previousSnapshot.sourceKind !== snapshot.sourceKind ||
-          previousSnapshot.sourceLabel !== snapshot.sourceLabel ||
-          previousSnapshot.capturedAt !== snapshot.capturedAt ||
-          previousSnapshot.scopeRootName !== snapshot.scopeRootName)
-      ) {
-        throw new InventoryValidationError('inconsistent-snapshot', '#/source');
-      }
-      for (const observation of recorded.values()) {
-        const item = items.get(observation.key);
-        if (
-          !item ||
-          item.kind !== observation.kind ||
-          item.name !== observation.name ||
-          item.parentKey !== observation.parentKey
-        ) {
-          throw new InventoryValidationError(
-            'inconsistent-snapshot',
-            '#/items',
-          );
-        }
-      }
 
       const currentKinds = new Map(
         hierarchyRows(topology)

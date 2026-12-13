@@ -11,12 +11,12 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'firefox',
-      testMatch: '**/starter-journey.spec.ts',
+      testMatch: ['**/starter-journey.spec.ts', '**/inventory.spec.ts'],
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
-      testMatch: '**/starter-journey.spec.ts',
+      testMatch: ['**/starter-journey.spec.ts', '**/inventory.spec.ts'],
       use: { ...devices['Desktop Safari'] },
     },
   ],

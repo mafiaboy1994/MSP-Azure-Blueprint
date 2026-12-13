@@ -136,12 +136,30 @@ function resolveMatch(
   };
 }
 
-function matchedComponent(
+export function matchedComponent(
   match: InventoryMatch,
 ): ComponentReference | undefined {
   return match.status === 'confirmed' || match.status === 'suggested'
     ? match.component
     : undefined;
+}
+
+export function inventoryPlacementStatus(
+  current: TreeRow<CurrentComponent> | undefined,
+  inventoryParent: CurrentComponent | undefined,
+): InventoryPlacement['status'] {
+  const parent = current?.parent;
+  if (
+    !current ||
+    !parent ||
+    !inventoryParent ||
+    current.node.observation === 'unknown' ||
+    parent.observation === 'unknown' ||
+    inventoryParent.observation === 'unknown'
+  ) {
+    return 'unresolved';
+  }
+  return parent.id === inventoryParent.id ? 'same' : 'different';
 }
 
 export function buildInventoryPreview(
@@ -234,16 +252,7 @@ export function buildInventoryPreview(
           : itemsByKey.get(parentKey)!.name,
       matchedCurrentId: matchedParent?.id ?? null,
     };
-    const status =
-      !recordedParent ||
-      !matchedParent ||
-      currentRow?.node.observation === 'unknown' ||
-      recordedParent.observation === 'unknown' ||
-      matchedParent.observation === 'unknown'
-        ? 'unresolved'
-        : recordedParent.id === matchedParent.id
-          ? 'same'
-          : 'different';
+    const status = inventoryPlacementStatus(currentRow, matchedParent);
     const currentParent = recordedParent
       ? componentReference(recordedParent)
       : null;

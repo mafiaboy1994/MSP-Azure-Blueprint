@@ -41,9 +41,11 @@ export function projectError(error: unknown, fallback: string): string {
 export function ProjectDialog({
   title,
   children,
+  wide = false,
 }: {
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -63,7 +65,7 @@ export function ProjectDialog({
   return (
     <dialog
       ref={dialog}
-      className="project-dialog"
+      className={wide ? 'project-dialog project-dialog-wide' : 'project-dialog'}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

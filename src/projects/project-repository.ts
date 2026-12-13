@@ -21,6 +21,8 @@ interface ProjectListing {
 
 export class ProjectStorageError extends Error {}
 
+export class ProjectRevisionError extends ProjectStorageError {}
+
 export interface ProjectRepository {
   list(): Promise<ProjectListing>;
   get(id: string): Promise<SavedProject | undefined>;
@@ -153,7 +155,7 @@ async function checkRevision(
   if (!saved)
     throw new ProjectStorageError('This project is no longer in this browser.');
   if (saved.revision !== revision) {
-    throw new ProjectStorageError(
+    throw new ProjectRevisionError(
       'This project changed in another tab. Reopen it before making changes.',
     );
   }
