@@ -20,6 +20,14 @@ const stages = {
     label: 'Proposed design decision',
     next: 'Agree on the production policy baseline and identify who will manage the two subscriptions.',
   },
+  architecture: {
+    summary:
+      'See the recorded hierarchy, proposed design, and planned changes together.',
+    example:
+      'Moving the shared subscription underneath the workload management group changes its parent in the target design.',
+    label: 'Illustrative architecture change',
+    next: 'Open a saved project to record the current hierarchy and match it to the target.',
+  },
   'gap-analysis': {
     summary:
       'Compare current observations with proposed decisions and identify where more evidence is needed.',
@@ -139,6 +147,11 @@ export function ExampleStage({ route }: { route: WorkflowRoute }) {
         <a className="next-link" href={routeHref(next)}>
           Continue to {next.label.toLowerCase()}{' '}
           <span aria-hidden="true">→</span>
+        </a>
+      )}
+      {route.id === 'reports' && (
+        <a className="next-link" href={routeHref(projectsRoute)}>
+          Open projects
         </a>
       )}
     </>

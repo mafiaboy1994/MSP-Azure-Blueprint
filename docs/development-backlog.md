@@ -130,6 +130,8 @@ Acceptance criteria:
 
 ## WP05 — Validation and gap engine
 
+**Status:** Implemented and verified locally.
+
 Outcome: the product produces deterministic, explainable results.
 
 Scope:
@@ -152,11 +154,13 @@ Acceptance criteria:
 
 ## WP06 — Architecture visualisation
 
+**Status:** Implemented and verified locally.
+
 Outcome: users can understand the current, target, and changed topology.
 
 Scope:
 
-- library selection record;
+- [rendering technology decision](decisions/0005-architecture-projection-and-print.md);
 - management-group and subscription tree;
 - platform capability relationships;
 - state selector and difference view;
@@ -171,6 +175,8 @@ Acceptance criteria:
 - Large supported topologies remain usable.
 
 ## WP07 — Findings and remediation planning
+
+**Status:** Implemented and verified locally.
 
 Outcome: assessors can govern findings and create an implementation backlog.
 
@@ -193,6 +199,8 @@ Acceptance criteria:
 
 ## WP08 — Reporting and exports
 
+**Status:** Implemented and verified locally.
+
 Outcome: users can hand off a portable project, customer-readable report, decision register, and delivery backlog.
 
 Scope:
@@ -213,6 +221,8 @@ Acceptance criteria:
 - CSV files open safely in common spreadsheet tools.
 
 ## WP09 — Templates, hardening, and usability
+
+**Status:** Implemented with local verification. Public release gates are tracked in WP10.
 
 Outcome: the complete MVP is understandable and safe for a first-time user.
 

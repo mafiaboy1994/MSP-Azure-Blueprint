@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ExampleStage, Overview } from './Example';
 import { ProjectsPage } from './projects/ProjectsPage';
+import { PrivacyPage } from './PrivacyPage';
 import {
   projectHref,
   projectLocationFromHash,
@@ -10,6 +11,7 @@ import {
   routeHref,
   routes,
 } from './routes';
+import type { ProjectSection, Route } from './routes';
 import { projectStorageAvailable } from './storage';
 
 function subscribeToHash(onChange: () => void) {
@@ -21,6 +23,15 @@ function readHash() {
   return window.location.hash;
 }
 
+const projectNavigation: Partial<Record<Route['id'], ProjectSection>> = {
+  'current-state': 'assessment',
+  'target-state': 'target',
+  architecture: 'architecture',
+  'gap-analysis': 'analysis',
+  remediation: 'remediation',
+  reports: 'reports',
+};
+
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const route = routeFromHash(hash);
@@ -28,12 +39,10 @@ export function App() {
   const title = project
     ? projectSections[project.section]
     : (route?.label ?? 'Page not found');
-  const activeNavigation =
-    project?.section === 'assessment'
-      ? 'current-state'
-      : project?.section === 'target'
-        ? 'target-state'
-        : route?.id;
+  const activeNavigation = project
+    ? (routes.find((item) => projectNavigation[item.id] === project.section)
+        ?.id ?? route?.id)
+    : route?.id;
   const main = useRef<HTMLElement>(null);
   const previousHash = useRef(hash);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
@@ -81,11 +90,9 @@ export function App() {
               <li key={item.id}>
                 <a
                   href={
-                    project && item.id === 'current-state'
-                      ? projectHref(project.id, 'assessment')
-                      : project && item.id === 'target-state'
-                        ? projectHref(project.id, 'target')
-                        : routeHref(item)
+                    project && projectNavigation[item.id]
+                      ? projectHref(project.id, projectNavigation[item.id])
+                      : routeHref(item)
                   }
                   aria-current={
                     activeNavigation === item.id ? 'page' : undefined
@@ -119,9 +126,11 @@ export function App() {
             {route?.id === 'projects' && (
               <ProjectsPage key={hash} project={project} />
             )}
-            {route && route.id !== 'overview' && route.id !== 'projects' && (
-              <ExampleStage route={route} />
-            )}
+            {route?.id === 'privacy' && <PrivacyPage />}
+            {route &&
+              route.id !== 'overview' &&
+              route.id !== 'projects' &&
+              route.id !== 'privacy' && <ExampleStage route={route} />}
             {!route && (
               <section className="panel recovery">
                 <h1 id="page-title">Page not found</h1>

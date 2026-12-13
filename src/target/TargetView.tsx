@@ -14,10 +14,12 @@ const views = {
 export function TargetView({
   value,
   requirements,
+  mappedNodeIds,
   onSave,
 }: {
   value: TargetState;
   requirements: Requirement[];
+  mappedNodeIds: ReadonlySet<string>;
   onSave: (target: TargetState) => Promise<void>;
 }) {
   const [view, setView] = useState<keyof typeof views>('hierarchy');
@@ -43,6 +45,7 @@ export function TargetView({
       {view === 'hierarchy' && (
         <TopologyEditor
           target={value}
+          mappedNodeIds={mappedNodeIds}
           onSave={(topology) => onSave({ ...value, topology })}
         />
       )}

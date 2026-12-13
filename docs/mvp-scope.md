@@ -11,7 +11,7 @@ Version 0.1 will support a manual, local-first Azure landing-zone engagement fro
 - Create, rename, duplicate, archive, export, and import projects.
 - Store projects locally in the browser.
 - Record schema version, application version, ruleset version, and timestamps.
-- Start from a fictional example or an empty project.
+- Start blank or create an editable copy of a fictional greenfield design or brownfield assessment.
 
 ### Engagement context
 

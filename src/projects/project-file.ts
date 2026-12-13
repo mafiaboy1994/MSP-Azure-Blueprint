@@ -1,12 +1,22 @@
 import { Validator } from '@cfworker/json-schema';
 import type { Schema } from '@cfworker/json-schema';
+import {
+  emptyAnalysis,
+  RULESET_VERSION,
+  suppressibleKey,
+} from '../analysis/analysis';
 import { assessmentItems, CATALOGUE_VERSION } from '../assessment/catalogue';
-import { targetIssue } from '../target/target';
+import { architectureIssue } from '../architecture/architecture';
+import { planningIssue } from '../planning/planning';
+import { targetIssue, topologyIssue } from '../target/target';
 import { PROJECT_SCHEMA, PROJECT_VERSION } from './project';
 import type { Project } from './project';
 import legacySchema from './project.v1alpha1.schema.json' with { type: 'json' };
 import assessmentSchema from './project.v1alpha2.schema.json' with { type: 'json' };
-import schema from './project.v1alpha3.schema.json' with { type: 'json' };
+import targetSchema from './project.v1alpha3.schema.json' with { type: 'json' };
+import analysisSchema from './project.v1alpha4.schema.json' with { type: 'json' };
+import architectureSchema from './project.v1alpha5.schema.json' with { type: 'json' };
+import schema from './project.v1alpha6.schema.json' with { type: 'json' };
 
 export const MAX_PROJECT_BYTES = 1024 * 1024;
 export const PROJECT_SIZE_LABEL = '1 MiB';
@@ -15,13 +25,39 @@ const invalidKeys = new Set(['__proto__', 'constructor', 'prototype']);
 const markup = /<\/?[a-z][^>]*>|<![a-z-][^>]*>/i;
 const validator = new Validator(schema as Schema, '2020-12');
 const legacyValidator = new Validator(legacySchema as Schema, '2020-12');
+const metadataValidator = new Validator(
+  {
+    $ref: legacySchema.$id + '#/properties/metadata',
+  } as Schema,
+  '2020-12',
+);
+metadataValidator.addSchema(legacySchema as Schema);
 const assessmentValidator = new Validator(
   assessmentSchema as Schema,
   '2020-12',
 );
 assessmentValidator.addSchema(legacySchema as Schema);
-validator.addSchema(legacySchema as Schema);
-validator.addSchema(assessmentSchema as Schema);
+const targetValidator = new Validator(targetSchema as Schema, '2020-12');
+targetValidator.addSchema(legacySchema as Schema);
+targetValidator.addSchema(assessmentSchema as Schema);
+const analysisValidator = new Validator(analysisSchema as Schema, '2020-12');
+analysisValidator.addSchema(legacySchema as Schema);
+analysisValidator.addSchema(assessmentSchema as Schema);
+analysisValidator.addSchema(targetSchema as Schema);
+const architectureValidator = new Validator(
+  architectureSchema as Schema,
+  '2020-12',
+);
+for (const version of [
+  legacySchema,
+  assessmentSchema,
+  targetSchema,
+  analysisSchema,
+]) {
+  architectureValidator.addSchema(version as Schema);
+  validator.addSchema(version as Schema);
+}
+validator.addSchema(architectureSchema as Schema);
 
 type Document = Record<string, unknown>;
 type Migration = { to: string; transform: (input: Document) => Document };
@@ -54,11 +90,79 @@ const migrations = new Map<string, Migration>([
   [
     'v1alpha2',
     {
-      to: PROJECT_VERSION,
+      to: 'v1alpha3',
       transform: (input) => {
         if (!assessmentValidator.validate(input).valid) {
           throw new ProjectFileError(
             'The project does not match the v1alpha2 schema.',
+          );
+        }
+        return {
+          ...input,
+          schema: targetSchema.$id,
+          schemaVersion: 'v1alpha3',
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: 'v1alpha3',
+          },
+        };
+      },
+    },
+  ],
+  [
+    'v1alpha3',
+    {
+      to: 'v1alpha4',
+      transform: (input) => {
+        if (!targetValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha3 schema.',
+          );
+        }
+        return {
+          ...input,
+          schema: analysisSchema.$id,
+          schemaVersion: 'v1alpha4',
+          analysis: emptyAnalysis(),
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: 'v1alpha4',
+          },
+        };
+      },
+    },
+  ],
+  [
+    'v1alpha4',
+    {
+      to: 'v1alpha5',
+      transform: (input) => {
+        if (!analysisValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha4 schema.',
+          );
+        }
+        return {
+          ...input,
+          schema: architectureSchema.$id,
+          schemaVersion: 'v1alpha5',
+          architecture: { mappings: [] },
+          provenance: {
+            ...(input.provenance as Document),
+            schemaVersion: 'v1alpha5',
+          },
+        };
+      },
+    },
+  ],
+  [
+    'v1alpha5',
+    {
+      to: PROJECT_VERSION,
+      transform: (input) => {
+        if (!architectureValidator.validate(input).valid) {
+          throw new ProjectFileError(
+            'The project does not match the v1alpha5 schema.',
           );
         }
         return {
@@ -118,18 +222,34 @@ export function validateProject(input: unknown): Project {
   }
 
   const project = input as Project;
-  const { createdAt, updatedAt } = project.metadata;
+  validateMetadataDates(project.metadata);
+  validateAuthoredRecords(project);
+  return project;
+}
+
+export function readProjectMetadata(input: unknown): Project['metadata'] {
+  inspectData(input);
+  if (!metadataValidator.validate(input).valid)
+    throw new ProjectFileError('The saved project details could not be read.');
+  const metadata = input as Project['metadata'];
+  validateMetadataDates(metadata);
+  return metadata;
+}
+
+function validateMetadataDates({
+  createdAt,
+  updatedAt,
+}: Project['metadata']): void {
   if (readTimestamp(updatedAt) < readTimestamp(createdAt)) {
     throw new ProjectFileError(
       'The updated date must be on or after the created date.',
     );
   }
-  validateAuthoredRecords(project);
-  return project;
 }
 
 function validateAuthoredRecords(project: Project): void {
-  const { engagement, currentState, targetState } = project;
+  const { engagement, currentState, targetState, analysis, architecture } =
+    project;
   const records = [
     ...engagement.requirements,
     ...engagement.stakeholders,
@@ -137,10 +257,17 @@ function validateAuthoredRecords(project: Project): void {
     ...engagement.scope,
     ...currentState.assessmentResponses,
     ...currentState.evidenceReferences,
+    ...currentState.topology.nodes,
+    ...currentState.topology.relationships,
     ...targetState.topology.nodes,
     ...targetState.topology.relationships,
     ...targetState.designDecisions,
     ...targetState.exceptions,
+    ...analysis.comparisons,
+    ...analysis.manualGaps,
+    ...analysis.findings,
+    ...project.remediation.actions,
+    ...architecture.mappings,
   ];
   const ids = new Set([project.metadata.id.toLowerCase()]);
   for (const { id } of records) {
@@ -220,6 +347,86 @@ function validateAuthoredRecords(project: Project): void {
     new Set(engagement.requirements.map(({ id }) => id)),
   );
   if (issue) throw new ProjectFileError(issue);
+  const currentIssue = topologyIssue(currentState.topology);
+  if (currentIssue) throw new ProjectFileError(currentIssue);
+  const mappingIssue = architectureIssue(
+    currentState.topology,
+    targetState.topology,
+    architecture,
+    evidenceIds,
+  );
+  if (mappingIssue) throw new ProjectFileError(mappingIssue);
+  validateAnalysis(project);
+  const issueWithPlan = planningIssue(project);
+  if (issueWithPlan) throw new ProjectFileError(issueWithPlan);
+}
+
+function validateAnalysis(project: Project): void {
+  const { analysis, targetState, provenance } = project;
+  validateDate(analysis.evaluatedOn);
+  if (analysis.evaluatedOn && provenance.rulesetVersion !== RULESET_VERSION) {
+    throw new ProjectFileError(
+      'This evaluation references an unsupported ruleset.',
+    );
+  }
+  const decisions = new Set(targetState.designDecisions.map(({ id }) => id));
+  const items = new Set(assessmentItems.map(({ id }) => id));
+  const pairs = new Set<string>();
+  for (const comparison of analysis.comparisons) {
+    if (!items.has(comparison.itemId))
+      throw new ProjectFileError(
+        'A comparison refers to a missing assessment question.',
+      );
+    if (!decisions.has(comparison.decisionId)) {
+      throw new ProjectFileError(
+        'A comparison refers to a missing target decision. Remove the comparison before removing that decision.',
+      );
+    }
+    const pair = [
+      comparison.itemId,
+      comparison.decisionId,
+      comparison.method,
+    ].join(':');
+    if (pairs.has(pair))
+      throw new ProjectFileError(
+        'This question and decision already use that comparison method.',
+      );
+    pairs.add(pair);
+  }
+  for (const gap of analysis.manualGaps) {
+    if (gap.decisionId && !decisions.has(gap.decisionId))
+      throw new ProjectFileError(
+        'A manual gap refers to a missing target decision.',
+      );
+  }
+  const reviewKeys = new Set<string>();
+  const exceptions = new Set(targetState.exceptions.map(({ id }) => id));
+  for (const review of analysis.reviews) {
+    if (reviewKeys.has(review.key))
+      throw new ProjectFileError('Only one review can be saved per result.');
+    reviewKeys.add(review.key);
+    if (
+      review.exceptionId &&
+      (!suppressibleKey(review.key) || !exceptions.has(review.exceptionId))
+    ) {
+      throw new ProjectFileError(
+        'A rule review must link an existing exception to an advisory recommendation. Unlink the review before removing the exception.',
+      );
+    }
+    if (
+      review.disposition === 'suppressed' &&
+      (!suppressibleKey(review.key) || !review.reason.trim())
+    ) {
+      throw new ProjectFileError(
+        'Only advisory recommendations can be suppressed, with a rationale.',
+      );
+    }
+  }
+  for (const { origin } of analysis.findings) {
+    if (!origin.rule) continue;
+    validateDate(origin.rule.evaluatedOn);
+    for (const source of origin.rule.sources) validateDate(source.reviewedOn);
+  }
 }
 
 function validateDate(date: string | null): void {
@@ -323,7 +530,19 @@ export function serializeProject(project: Project): string {
 }
 
 export function portableJson(project: Project): string {
-  const json = JSON.stringify(project, null, 2) + '\n';
+  const json =
+    JSON.stringify(
+      project,
+      (_key, value: unknown) => {
+        if (!isDocument(value)) return value;
+        return Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, value[key]]),
+        );
+      },
+      2,
+    ) + '\n';
   if (new TextEncoder().encode(json).length > MAX_PROJECT_BYTES) {
     throw new ProjectFileError(
       'The project exceeds ' +

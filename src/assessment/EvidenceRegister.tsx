@@ -11,12 +11,15 @@ import {
 } from '../projects/project-controls';
 import { evidenceTypes, sensitivities } from './assessment';
 import type { CurrentState, EvidenceReference } from './assessment';
+import type { Finding } from '../planning/planning';
 
 export function EvidenceRegister({
   value,
+  findings,
   onSave,
 }: {
   value: CurrentState;
+  findings: Finding[];
   onSave: (state: CurrentState) => Promise<void>;
 }) {
   const [editor, setEditor] = useState<{ record?: EvidenceReference }>();
@@ -49,6 +52,29 @@ export function EvidenceRegister({
             const linked = value.assessmentResponses.filter((answer) =>
               answer.evidenceIds.includes(record.id),
             ).length;
+            const linkedComponents = value.topology.nodes.filter((node) =>
+              node.evidenceIds.includes(record.id),
+            ).length;
+            const linkedFindings = findings.filter((finding) =>
+              finding.evidenceIds.includes(record.id),
+            ).length;
+            const usage = [
+              linked > 0
+                ? linked + (linked === 1 ? ' answer' : ' answers')
+                : '',
+              linkedComponents > 0
+                ? linkedComponents +
+                  (linkedComponents === 1
+                    ? ' current component'
+                    : ' current components')
+                : '',
+              linkedFindings > 0
+                ? linkedFindings +
+                  (linkedFindings === 1 ? ' finding' : ' findings')
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' and ');
             return (
               <li key={record.id}>
                 <div>
@@ -104,10 +130,9 @@ export function EvidenceRegister({
                       )}
                     </details>
                   )}
-                  {linked > 0 && (
+                  {usage && (
                     <p className="project-muted">
-                      Linked to {linked} {linked === 1 ? 'answer' : 'answers'}.
-                      Unlink before removing.
+                      Linked to {usage}. Unlink before removing.
                     </p>
                   )}
                 </div>
@@ -124,7 +149,7 @@ export function EvidenceRegister({
                     className="record-action"
                     type="button"
                     aria-label={'Remove evidence ' + record.title}
-                    disabled={linked > 0}
+                    disabled={Boolean(usage)}
                     onClick={() => setRemoving(record)}
                   >
                     Remove

@@ -13,6 +13,7 @@ User interface
 ├── Project workspace
 ├── Current-state assessment
 ├── Target-state designer
+├── Architecture visualisation
 ├── Gap and findings review
 ├── Remediation backlog
 └── Reports and exports
@@ -52,7 +53,7 @@ Dependencies point inward. The domain core must not depend on React, IndexedDB, 
 | Component tests | React Testing Library |
 | End-to-end tests | Playwright |
 | Accessibility | Automated checks plus keyboard and screen-reader-oriented review |
-| Diagrams | A library selected during WP06; model remains library-neutral |
+| Diagrams | React and semantic HTML with CSS layout and print styles |
 
 Package selections beyond React, TypeScript, and Vite remain implementation decisions and should be justified against bundle size, maintenance, accessibility, licence, and static-host compatibility.
 
@@ -141,6 +142,16 @@ The import validator interprets the bundled JSON Schemas without evaluating code
 WP03 migrates WP02 projects as they are read. The IndexedDB key and revision scheme are unchanged. Saving an edited engagement or current state writes the migrated project using the usual revision check. Coverage is derived from the saved answers and catalogue rather than persisted as a separate result.
 
 WP04 adds a second migration from `v1alpha2` to `v1alpha3`. The target designer saves through the same revision-checked update path. Project validation checks target hierarchy and register references before committing an IndexedDB write or saving an imported copy.
+
+WP05 migrates to `v1alpha4` and saves authored analysis inputs through the same revision-checked path. The app normalises project facts and derives rules and gaps in the browser. It saves the chosen evaluation date and ruleset version with comparisons, manual gaps, and reviews. Exports carry the inputs needed to reproduce the result. Dedicated reporting remains a later work package.
+
+WP06 migrates to `v1alpha5` and saves observed topology and component mappings through the same revision check. A pure projection builds Current, Target, and Changes from the saved records. The diagrams and tables share that projection. The print view renders all branches of the selected view, including those collapsed on screen. [Architecture rendering decision](decisions/0005-architecture-projection-and-print.md)
+
+WP07 migrates to `v1alpha6` and saves findings and remediation through the revision-checked project update. Finding provenance captures the source result when it is promoted. The planning module validates the links and dependency graph and derives priority from saved finding ratings. [Findings and remediation decision](decisions/0006-govern-findings-and-plan-remediation.md)
+
+WP08 builds an in-memory report from one loaded project revision. The printable HTML report and both CSVs share its evaluation and provenance. Portable JSON retains the versioned project model and preserves authored array order. [Reporting and export decision](decisions/0007-report-from-one-project-revision.md)
+
+WP09 creates starter profiles using the existing project model. The dashboard reads validated metadata through an IndexedDB cursor and validates the full project when it is opened. Unreadable entries with invalid metadata or a missing revision are counted in the dashboard while other projects stay available. [Starter and storage decision](decisions/0008-generate-starters-and-read-metadata-first.md)
 
 ## Static-hosting constraints
 

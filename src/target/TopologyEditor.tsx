@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   ChoiceField,
   ConfirmProjectAction,
@@ -9,7 +10,12 @@ import {
   fieldChoice,
   fieldText,
 } from '../projects/project-controls';
-import { availableParents, subscriptionRoles, targetNodeTypes } from './target';
+import {
+  availableParents,
+  placeComponent,
+  subscriptionRoles,
+  targetNodeTypes,
+} from './target';
 import type {
   TargetNode,
   TargetNodeKind,
@@ -19,9 +25,11 @@ import type {
 
 export function TopologyEditor({
   target,
+  mappedNodeIds,
   onSave,
 }: {
   target: TargetState;
+  mappedNodeIds: ReadonlySet<string>;
   onSave: (topology: TargetTopology) => Promise<void>;
 }) {
   const [editor, setEditor] = useState<{ node?: TargetNode }>();
@@ -60,7 +68,9 @@ export function TopologyEditor({
         ? 'Move its child components before removing it.'
         : inUse
           ? 'Unlink its decisions and exceptions before removing it.'
-          : '';
+          : mappedNodeIds.has(node.id)
+            ? 'Remove its architecture mapping before removing it.'
+            : '';
       return (
         <li
           key={node.id}
@@ -155,32 +165,12 @@ export function TopologyEditor({
         </a>
       </p>
       {editor && (
-        <NodeDialog
+        <ComponentDialog
           node={editor.node}
           topology={topology}
           onCancel={() => setEditor(undefined)}
           onSave={async (node, parentId) => {
-            const existing = topology.relationships.find(
-              (link) => link.childId === node.id,
-            );
-            const relationships = topology.relationships.filter(
-              (link) => link.childId !== node.id,
-            );
-            if (parentId)
-              relationships.push({
-                id: existing?.id ?? crypto.randomUUID(),
-                kind: 'parent',
-                parentId,
-                childId: node.id,
-              });
-            await onSave({
-              nodes: editor.node
-                ? topology.nodes.map((entry) =>
-                    entry.id === node.id ? node : entry,
-                  )
-                : [...topology.nodes, node],
-              relationships,
-            });
+            await onSave(placeComponent(topology, node, parentId));
             setEditor(undefined);
           }}
         />
@@ -211,16 +201,20 @@ export function TopologyEditor({
   );
 }
 
-function NodeDialog({
+export function ComponentDialog({
   node,
   topology,
+  mode = 'target',
+  children,
   onCancel,
   onSave,
 }: {
   node?: TargetNode;
   topology: TargetTopology;
+  mode?: 'current' | 'target';
+  children?: ReactNode;
   onCancel: () => void;
-  onSave: (node: TargetNode, parentId: string) => Promise<void>;
+  onSave: (node: TargetNode, parentId: string, data: FormData) => Promise<void>;
 }) {
   const [kind, setKind] = useState<TargetNodeKind>(node?.kind ?? 'tenant');
   const [parentId, setParentId] = useState(
@@ -230,9 +224,7 @@ function NodeDialog({
   const parents = availableParents(topology, kind, node?.id);
 
   return (
-    <ProjectDialog
-      title={node ? 'Edit target component' : 'Add target component'}
-    >
+    <ProjectDialog title={(node ? 'Edit ' : 'Add ') + mode + ' component'}>
       <SaveRecordForm
         label="Save component"
         onCancel={onCancel}
@@ -250,6 +242,7 @@ function NodeDialog({
                   : null,
             },
             parentId,
+            data,
           );
         }}
       >
@@ -289,7 +282,9 @@ function NodeDialog({
               value={parentId}
               onChange={(event) => setParentId(event.currentTarget.value)}
             >
-              <option value="">Unplaced</option>
+              <option value="">
+                {mode === 'current' ? 'Parent unknown' : 'Unplaced'}
+              </option>
               {parents.map((parent) => (
                 <option value={parent.id} key={parent.id}>
                   {parent.name} ({targetNodeTypes[parent.kind]})
@@ -312,6 +307,7 @@ function NodeDialog({
           name="purpose"
           value={node?.purpose}
         />
+        {children}
       </SaveRecordForm>
     </ProjectDialog>
   );

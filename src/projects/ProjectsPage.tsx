@@ -5,18 +5,16 @@ import { projectHref } from '../routes';
 import type { projectLocationFromHash } from '../routes';
 import {
   ConfirmProjectAction,
-  ProjectDetailsForm,
-  ProjectDialog,
   openProject,
   projectDate,
   projectError,
 } from './project-controls';
-import { copyProject, newProject, statusName } from './project';
+import { copyProject, statusName } from './project';
 import type { Project } from './project';
 import { PROJECT_SIZE_LABEL, readProjectFile } from './project-file';
 import { projectRepository } from './project-repository';
-import type { SavedProject } from './project-repository';
 import { ProjectPage } from './ProjectPage';
+import { NewProjectDialog } from './NewProjectDialog';
 
 export function ProjectsPage({
   project,
@@ -32,7 +30,7 @@ export function ProjectsPage({
 
 type DashboardState =
   | { status: 'loading' }
-  | { status: 'ready'; entries: SavedProject[] }
+  | { status: 'ready'; entries: Project['metadata'][]; unreadable: number }
   | { status: 'failed'; message: string };
 
 function ProjectDashboard() {
@@ -44,8 +42,8 @@ function ProjectDashboard() {
   useEffect(() => {
     let active = true;
     void projectRepository.list().then(
-      (entries) => {
-        if (active) setState({ status: 'ready', entries });
+      (listing) => {
+        if (active) setState({ status: 'ready', ...listing });
       },
       (error: unknown) => {
         if (active)
@@ -65,15 +63,11 @@ function ProjectDashboard() {
 
   const active =
     state.status === 'ready'
-      ? state.entries.filter(
-          ({ project }) => project.metadata.status !== 'archived',
-        )
+      ? state.entries.filter(({ status }) => status !== 'archived')
       : [];
   const archived =
     state.status === 'ready'
-      ? state.entries.filter(
-          ({ project }) => project.metadata.status === 'archived',
-        )
+      ? state.entries.filter(({ status }) => status === 'archived')
       : [];
 
   return (
@@ -127,6 +121,12 @@ function ProjectDashboard() {
       {state.status === 'ready' && (
         <div className="projects-grid">
           <div className="project-lists">
+            {state.unreadable > 0 && (
+              <p className="panel" role="status">
+                Unreadable local projects · {state.unreadable}. You can import a
+                JSON backup as a separate copy.
+              </p>
+            )}
             <ProjectList title="Active projects" entries={active} />
             {archived.length > 0 && (
               <ProjectList title="Archived projects" entries={archived} />
@@ -135,19 +135,7 @@ function ProjectDashboard() {
           <ImportProject />
         </div>
       )}
-      {showCreate && (
-        <ProjectDialog title="New project">
-          <ProjectDetailsForm
-            submitLabel="Create project"
-            onCancel={() => setShowCreate(false)}
-            onSave={async (details) => {
-              const saved = await projectRepository.add(newProject(details));
-              setShowCreate(false);
-              openProject(saved);
-            }}
-          />
-        </ProjectDialog>
-      )}
+      {showCreate && <NewProjectDialog onCancel={() => setShowCreate(false)} />}
       {showSample && (
         <ConfirmProjectAction
           title="Open fictional example"
@@ -175,7 +163,7 @@ function ProjectList({
   entries,
 }: {
   title: string;
-  entries: SavedProject[];
+  entries: Project['metadata'][];
 }) {
   return (
     <section className="panel">
@@ -186,7 +174,7 @@ function ProjectList({
         </p>
       ) : (
         <ul className="project-list">
-          {entries.map(({ project: { metadata } }) => (
+          {entries.map((metadata) => (
             <li key={metadata.id}>
               <div>
                 <a href={projectHref(metadata.id)}>{metadata.name}</a>

@@ -1,4 +1,5 @@
 import { assessmentItems, CATALOGUE_VERSION } from './catalogue';
+import type { CurrentTopology } from '../architecture/architecture';
 import type { AssessmentArea, AssessmentItem } from './catalogue';
 
 export const assessmentStates = {
@@ -67,7 +68,7 @@ export interface EvidenceReference {
 export interface CurrentState {
   assessmentResponses: AssessmentResponse[];
   evidenceReferences: EvidenceReference[];
-  topology: { nodes: []; relationships: [] };
+  topology: CurrentTopology;
 }
 
 export function coverageFor(

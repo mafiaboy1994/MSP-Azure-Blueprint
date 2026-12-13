@@ -33,7 +33,7 @@ export function projectError(error: unknown, fallback: string): string {
   if (error instanceof ProjectFileError || error instanceof ProjectStorageError)
     return error.message;
   if (error instanceof DOMException && error.name === 'QuotaExceededError') {
-    return 'This browser’s storage quota is full. Free up space before retrying.';
+    return 'This browser’s storage quota is full. Export backups of local projects before freeing up space, then retry.';
   }
   return fallback;
 }
@@ -82,11 +82,13 @@ export function ProjectDialog({
 export function ProjectDetailsForm({
   details,
   submitLabel,
+  children,
   onSave,
   onCancel,
 }: {
   details?: ProjectDetails;
   submitLabel: string;
+  children?: ReactNode;
   onSave: (details: ProjectDetails) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -134,6 +136,7 @@ export function ProjectDetailsForm({
       <p id={warningId} className="project-muted">
         Use an alias for the customer and keep credentials out of the project.
       </p>
+      {children}
       <label>
         Project name
         <input
@@ -143,7 +146,7 @@ export function ProjectDetailsForm({
           required
           maxLength={MAX_PROJECT_NAME}
           disabled={busy}
-          data-initial-focus
+          data-initial-focus={children ? undefined : true}
         />
       </label>
       <label>

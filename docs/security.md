@@ -126,7 +126,11 @@ Controls:
 - No project content leaves the browser during core workflows.
 - External links open only after user action and must not append project data.
 - Examples and tests use fictional information.
-- A privacy notice will explain local storage, exports, and deletion before public release.
+- **Privacy and security** in the workspace explains local storage, downloaded copies, archiving and deletion.
+
+The production build includes a Content Security Policy in its HTML. It allows the site's scripts, styles and images and denies other resource loads by default. The app uses a no-referrer policy for outbound navigation and has no reporting endpoint. [MDN Content Security Policy guide](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP), reviewed 13 December 2026.
+
+See the [repository security policy](../SECURITY.md) for the private disclosure process. Verify the reporting channel on the public repository before release.
 
 ## Future connected capabilities
 

@@ -536,12 +536,492 @@ main:focus-visible {
   overflow: auto;
 }
 
+.analysis-panel {
+  border-inline-start: 0.28rem solid #86510d;
+}
+
+.analysis-date,
+.analysis-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.analysis-date label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.analysis-date input {
+  min-height: 2.55rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #8097ae;
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.analysis-date + p,
+.analysis-panel > .project-muted {
+  margin-top: 0.5rem;
+}
+
+.analysis-toggle {
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.analysis-records > li > div:first-child {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+
+.analysis-records .record-title {
+  margin-block: 0.25rem;
+}
+
+.analysis-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.45rem 0;
+}
+
+.analysis-values > div {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #f3f7fb;
+  overflow-wrap: anywhere;
+}
+
+.analysis-values dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.analysis-values dd {
+  white-space: pre-wrap;
+}
+
+.analysis-details,
+.analysis-details p,
+.analysis-review {
+  margin-top: 0.4rem;
+}
+
+.analysis-details summary {
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.analysis-sources {
+  margin-top: 0.35rem;
+  padding-inline-start: 1.3rem;
+  font-size: 0.88rem;
+}
+
+.analysis-sources li {
+  display: list-item;
+  border: 0;
+  padding: 0;
+}
+
+.architecture-panel {
+  border-inline-start: 0.28rem solid #226d75;
+}
+
+.architecture-workspace {
+  min-width: 0;
+}
+
+.architecture-toolbar,
+.diagram-node {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.architecture-editor .evidence-details {
+  margin-top: 0.75rem;
+}
+
+.architecture-screen {
+  min-width: 0;
+}
+
+.architecture-screen > h2 {
+  margin-bottom: 0.7rem;
+}
+
+.diagram-group-title {
+  margin: 0.85rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+.architecture-diagram,
+.architecture-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diagram-row {
+  padding: 0.28rem 0 0.28rem 0.65rem;
+  border-inline-start: 1px solid #91a8bd;
+}
+
+.diagram-node,
+.architecture-pair-side {
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: #f6f9fc;
+  overflow-wrap: anywhere;
+}
+
+.diagram-node > div:first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.diagram-kind {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.diagram-name {
+  font-weight: 700;
+}
+
+.diagram-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.architecture-changes > li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.architecture-change-status {
+  margin-bottom: 0.45rem;
+}
+
+.architecture-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
+}
+
+.architecture-pair-side.current {
+  border-inline-start: 0.2rem solid #386071;
+}
+
+.architecture-pair-side.target {
+  border-inline-start: 0.2rem solid #145fa8;
+}
+
+.architecture-table-wrap {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.architecture-table-wrap:focus-visible {
+  outline: 0.15rem solid var(--focus);
+  outline-offset: -0.15rem;
+}
+
+.architecture-table {
+  width: 100%;
+  min-width: 32rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  table-layout: fixed;
+}
+
+.architecture-table th,
+.architecture-table td {
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.architecture-table thead {
+  background: #e9f1f9;
+}
+
+.architecture-table small,
+.architecture-observation {
+  display: block;
+  color: var(--muted);
+}
+
+.architecture-print {
+  display: none;
+}
+
+.report-controls,
+.report-cover,
+.report-section {
+  display: grid;
+  min-width: 0;
+  gap: 0.7rem;
+}
+
+.report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.customer-report {
+  width: min(100%, 65rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  overflow-wrap: anywhere;
+}
+
+.report-cover h2 {
+  font-size: clamp(1.65rem, 4vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.report-kicker {
+  color: var(--accent);
+  font-size: 0.87rem;
+  font-weight: 700;
+}
+
+.report-section {
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.report-section h4 {
+  margin-top: 0.3rem;
+}
+
+.report-muted,
+.report-facts dt {
+  color: var(--muted);
+}
+
+.customer-report :is(p, dd) {
+  white-space: pre-wrap;
+}
+
+.report-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.report-facts > div {
+  padding: 0.5rem 0.65rem;
+  border-inline-start: 2px solid var(--line);
+}
+
+.report-facts dt,
+.report-muted {
+  font-size: 0.9rem;
+}
+
+.report-section ul {
+  margin-block: 0;
+}
+
+.report-records {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0;
+  list-style: none;
+}
+
+.report-records > li {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.report-record,
+.report-block {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.report-record-title {
+  font-weight: 700;
+}
+
+@media print {
+  .app-shell:has(:is(.architecture-workspace, .report-workspace)) {
+    display: block;
+    min-height: 0;
+    background: #fff;
+  }
+
+  .app-shell:has(:is(.architecture-workspace, .report-workspace))
+    :is(
+      .sidebar,
+      .skip-link,
+      .project-back,
+      .project-section-nav,
+      .authoring-notice
+    ),
+  .architecture-workspace
+    :is(.architecture-toolbar, .architecture-editor, .architecture-screen),
+  .app-shell:has(.report-workspace) :is(.projects-heading, .report-controls) {
+    display: none;
+  }
+
+  .app-shell:has(:is(.architecture-workspace, .report-workspace))
+    .main-content {
+    padding: 0;
+  }
+
+  .architecture-print {
+    display: block;
+  }
+
+  :is(.architecture-print, .customer-report) .architecture-table-wrap {
+    overflow: visible;
+  }
+
+  :is(.architecture-print, .customer-report) .architecture-table {
+    min-width: 0;
+  }
+
+  :is(.architecture-print, .customer-report) :is(.diagram-row, tr) {
+    break-inside: avoid;
+  }
+
+  .report-workspace,
+  .customer-report
+    :is(.report-section, .report-records, .report-record, .report-block) {
+    display: block;
+  }
+
+  .customer-report {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    color: #000;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  .customer-report :is(h2, h3, h4, h5) {
+    break-after: avoid;
+  }
+
+  .customer-report
+    :is(
+      .report-cover,
+      .report-records > li,
+      .report-facts > div,
+      .architecture-changes > li
+    ) {
+    break-inside: avoid;
+  }
+
+  .customer-report :is(h4, .report-facts, .report-records) {
+    margin-block: 0.35rem;
+  }
+}
+
 .authoring-stack,
 .authoring-grid,
 .assessment-grid {
   display: grid;
   gap: 1rem;
   align-items: start;
+}
+
+.planning-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.starter-choices {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.starter-choices legend {
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.project-form .starter-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.2rem 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+}
+
+.starter-option small {
+  grid-column: 2;
+}
+
+.starter-option input[type='radio'] {
+  width: auto;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+
+.starter-option:has(:checked) {
+  border-color: var(--accent);
+  background: #f1f7fd;
+}
+
+.project-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.analysis-filter {
+  display: grid;
+  gap: 0.3rem;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.analysis-filter select {
+  max-width: 100%;
 }
 
 .authoring-grid {

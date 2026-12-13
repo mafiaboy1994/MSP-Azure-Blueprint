@@ -4,7 +4,7 @@ MSP Azure Blueprint is a proposed local-first design and assessment tool for man
 
 It helps an assessor describe an existing Azure estate, design its target landing zone, compare the two states, and generate a prioritised remediation plan.
 
-> **Project status:** WP04 adds the target landing-zone designer, decision register, and exception register.
+> **Project status:** WP09 adds starting profiles, first-run help, and browser and security checks.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-`npm run check` checks source formatting, linting, types, unit tests, and the production build. To test the production shell in Chromium, install the browser once with `npx playwright install chromium`, build with `npm run check`, and run `npm run test:e2e`.
+`npm run check` checks source formatting, linting, types, unit tests, and the production build. Install the Playwright browsers with `npx playwright install chromium firefox webkit`, build with `npm run check`, and run `npm run test:e2e`. The full browser suite runs in Chromium. Firefox and WebKit run the starter and handover journeys. For Chromium alone, run `npm run test:e2e -- --project=chromium`. [Browser test coverage](docs/testing-strategy.md)
 
 `npm run build` writes the static site to `dist/`. Relative assets and fragment routes let the same output run at a site root or a GitHub Pages repository subpath. The GitHub Actions workflow runs quality checks on pushes and pull requests.
 
@@ -23,9 +23,19 @@ npm run dev
 
 Open **Projects** to create, reopen, edit, duplicate, archive, restore, or delete a project. The browser stores projects in IndexedDB. Use **Export JSON** to back up your work or move it to a different browser. **Review import** validates the file and lets you confirm it as a separate copy.
 
+Choose **New project** to start blank, open the fictional Alderbank greenfield design, or rehearse an existing estate assessment with fictional Northwind data. **Suggested next step** on the project details page points to the next task based on the saved records.
+
 Open a saved project and use **Engagement** to record its purpose, requirements, scope, stakeholders, and assumptions. Use **Current state** to assess the eight design areas and link answers to evidence. In **Target state**, model the proposed hierarchy, link decisions to requirements, and record exceptions with review dates. **Open fictional example** creates a sample brownfield engagement and target design that you can explore and export.
 
-The current project format is [`v1alpha3`](src/projects/project.v1alpha3.schema.json). The app upgrades saved projects and imports from [`v1alpha1`](src/projects/project.v1alpha1.schema.json) and [`v1alpha2`](src/projects/project.v1alpha2.schema.json).
+Open **Gap analysis** to review the results, link questions to target decisions under **Comparisons**, and record manual gaps or review notes. Save the evaluation date to reuse it when you reopen the project. The fictional example comes with linked comparisons.
+
+Open **Architecture** to record the current hierarchy and link components to evidence. Switch to **Target** to review the proposed hierarchy or **Changes** to map components and see planned moves, additions, and retirements. Each view has a table and a printable layout.
+
+Use **Gap analysis → Findings** to triage a candidate gap or validation result and record its impact, severity, confidence, and disposition. Open **Remediation** to plan and prioritise implementation or evidence-gathering actions linked to findings and requirements.
+
+Open **Reports and exports** from a saved project to preview the customer report and choose architecture diagrams or tables. Use **Print or save PDF** for the report and download the remediation backlog, decision register, or portable project from the same revision.
+
+The current project format is [`v1alpha6`](src/projects/project.v1alpha6.schema.json). The app upgrades saved projects and JSON imports from `v1alpha1` through `v1alpha5`.
 
 ## Product journey
 
@@ -78,6 +88,7 @@ MSP Azure Blueprint is an independent community product name. It does not use th
 - [Validation rules](docs/validation-rules.md)
 - [Reporting and exports](docs/reporting-and-exports.md)
 - [Security and privacy](docs/security.md)
+- [Report a vulnerability](SECURITY.md)
 - [Testing strategy](docs/testing-strategy.md)
 - [Development backlog](docs/development-backlog.md)
 - [Roadmap](docs/roadmap.md)
