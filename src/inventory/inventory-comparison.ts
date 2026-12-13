@@ -69,8 +69,12 @@ function sameBinding(
 function captureTimeKey(capturedAt: string): string {
   // The schema uses fixed-width UTC seconds and allows arbitrary fractional precision.
   const seconds = capturedAt.slice(0, 19);
-  const fraction = capturedAt.slice(20, -1).replace(/0+$/, '');
-  return seconds + fraction;
+  const fraction = capturedAt.slice(20, -1);
+  let fractionEnd = fraction.length;
+  while (fractionEnd > 0 && fraction[fractionEnd - 1] === '0') {
+    fractionEnd--;
+  }
+  return seconds + fraction.slice(0, fractionEnd);
 }
 
 function observationsFor(scope: InventoryEvidenceScope, snapshotKey: string) {

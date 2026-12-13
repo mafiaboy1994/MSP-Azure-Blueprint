@@ -230,43 +230,58 @@ describe('saved inventory comparison', () => {
     ).toThrow(expect.objectContaining({ code: 'same-capture' }));
   });
 
-  it('orders UTC capture times at full precision regardless of save order', async () => {
-    const store = setup();
-    const baseline = await read({
-      ...northwind,
-      source: { ...northwind.source, capturedAt: '2026-12-12T10:00:00.0001Z' },
-    });
-    const followUp = await read({
-      ...northwindFollowUp,
-      source: {
-        ...northwindFollowUp.source,
-        capturedAt: '2026-12-12T10:00:00.0002Z',
-      },
-    });
-    const sameTime = await read({
-      ...northwind,
-      snapshotKey: 'northwind-same-instant',
-      source: { ...northwind.source, capturedAt: '2026-12-12T10:00:00.00010Z' },
-    });
-    await store.save(followUp);
-    await store.save(baseline);
-    await store.save(sameTime);
-    const baselineRef = store.reference(baseline);
-    const followUpRef = store.reference(followUp);
-    expect(
-      compareInventoryCaptures(store.saved, baselineRef, followUpRef).baseline,
-    ).toMatchObject({ capturedAt: baseline.source.capturedAt });
-    expect(() =>
-      compareInventoryCaptures(store.saved, followUpRef, baselineRef),
-    ).toThrow(expect.objectContaining({ code: 'invalid-order' }));
-    expect(() =>
-      compareInventoryCaptures(
-        store.saved,
-        baselineRef,
-        store.reference(sameTime),
-      ),
-    ).toThrow(expect.objectContaining({ code: 'invalid-order' }));
-  });
+  it.each([
+    { precision: 'sub-millisecond', digits: '000', padding: '0' },
+    {
+      precision: 'long',
+      digits: '123456789'.repeat(512),
+      padding: '0'.repeat(2048),
+    },
+  ])(
+    'orders UTC capture times with $precision fractions regardless of save order',
+    async ({ digits, padding }) => {
+      const store = setup();
+      const seconds = '2026-12-12T10:00:00.';
+      const baseline = await read({
+        ...northwind,
+        source: { ...northwind.source, capturedAt: seconds + digits + '1Z' },
+      });
+      const followUp = await read({
+        ...northwindFollowUp,
+        source: {
+          ...northwindFollowUp.source,
+          capturedAt: seconds + digits + '2Z',
+        },
+      });
+      const sameTime = await read({
+        ...northwind,
+        snapshotKey: 'northwind-same-instant',
+        source: {
+          ...northwind.source,
+          capturedAt: seconds + digits + '1' + padding + 'Z',
+        },
+      });
+      await store.save(followUp);
+      await store.save(baseline);
+      await store.save(sameTime);
+      const baselineRef = store.reference(baseline);
+      const followUpRef = store.reference(followUp);
+      const sameTimeRef = store.reference(sameTime);
+      expect(
+        compareInventoryCaptures(store.saved, baselineRef, followUpRef)
+          .baseline,
+      ).toMatchObject({ capturedAt: baseline.source.capturedAt });
+      expect(() =>
+        compareInventoryCaptures(store.saved, followUpRef, baselineRef),
+      ).toThrow(expect.objectContaining({ code: 'invalid-order' }));
+      expect(() =>
+        compareInventoryCaptures(store.saved, baselineRef, sameTimeRef),
+      ).toThrow(expect.objectContaining({ code: 'invalid-order' }));
+      expect(() =>
+        compareInventoryCaptures(store.saved, sameTimeRef, baselineRef),
+      ).toThrow(expect.objectContaining({ code: 'invalid-order' }));
+    },
+  );
 
   it('pins the result to the saved revision when acceptance changes for the same capture', async () => {
     const { store, baselineRef, followUpRef, followUp } =
