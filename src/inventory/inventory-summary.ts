@@ -1,4 +1,4 @@
-import { containsMarkup } from '../plain-text';
+import { containsCredential, containsMarkup } from '../plain-text';
 import { Validator, type Schema } from '@cfworker/json-schema';
 import schema from './inventory-summary.v1alpha1.schema.json' with { type: 'json' };
 
@@ -160,16 +160,13 @@ const restrictedPatterns = [
   /[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i,
   /\b(?:tenants|subscriptions|managementgroups|resourcegroups|providers)[/\\]/i,
   /\b(?:[a-z][a-z0-9+.-]*:\/\/|(?:https?|ftps?|file|blob|data|javascript|mailto|tel|wss?):\S)/i,
-  /\bbearer\s+\S/i,
-  /-----BEGIN (?:[A-Z]+ )*(?:PRIVATE KEY|CERTIFICATE)-----/i,
-  /\b(?:client[-_ ]?secret|account[-_ ]?key|shared[-_ ]?access[-_ ]?(?:key|signature)|(?:access|refresh|id|sas)[-_ ]?token|api[-_ ]?key|secret|password|token|sig)["']?\s*[:=]\s*\S/i,
-  /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/,
 ];
 
 export function assertInventoryString(value: string, path: string): void {
   const normalized = value.normalize('NFKC');
   if (
     containsMarkup(value) ||
+    containsCredential(value) ||
     restrictedPatterns.some(
       (pattern) => pattern.test(value) || pattern.test(normalized),
     )
