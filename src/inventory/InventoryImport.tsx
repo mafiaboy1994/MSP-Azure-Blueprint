@@ -8,6 +8,7 @@ import {
 } from '../projects/project-repository';
 import { targetNodeTypes } from '../target/target';
 import { inventoryComponentLabels } from './inventory-component-labels';
+import { formatInventoryCaptureTime } from './inventory-evidence';
 import type { InventoryPreview } from './inventory-preview';
 import { InventoryObservationReview } from './InventoryObservationReview';
 import {
@@ -33,10 +34,6 @@ type Step =
   | { kind: 'file' }
   | { kind: 'scope'; summary: InventorySummary; previousReview?: ReviewStep }
   | ReviewStep;
-
-function captureTime(value: string) {
-  return value.replace('T', ' ').replace(/Z$/, ' UTC');
-}
 
 function inventoryError(error: unknown) {
   if (error instanceof InventoryValidationError) {
@@ -125,7 +122,7 @@ export function InventoryImport({
                     <p className="record-title">{capture.sourceLabel}</p>
                     <p className="project-muted">
                       <time dateTime={capture.capturedAt}>
-                        {captureTime(capture.capturedAt)}
+                        {formatInventoryCaptureTime(capture.capturedAt)}
                       </time>
                       {' · '}
                       {root?.name ?? 'Recorded root unavailable'}
@@ -347,7 +344,7 @@ function InventoryImportDialog({
               <dt>Captured</dt>
               <dd>
                 <time dateTime={step.summary.source.capturedAt}>
-                  {captureTime(step.summary.source.capturedAt)}
+                  {formatInventoryCaptureTime(step.summary.source.capturedAt)}
                 </time>
               </dd>
             </div>
