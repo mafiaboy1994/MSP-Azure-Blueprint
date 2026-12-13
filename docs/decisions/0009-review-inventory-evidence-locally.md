@@ -42,7 +42,7 @@ Keep the proposed binding in memory until the assessor saves evidence. Before of
 
 Treat every file as untrusted, including files labelled fictional. Apply these checks before offering a scope binding or building a preview.
 
-1. Bound the file to 1 MiB. Parse JSON, validate against the bundled versioned schema, and limit the summary to 240 items. Reject unknown versions, extra fields, invalid timestamps, and invalid relationships.
+1. Bound the file to 1 MiB. Parse JSON, validate against the bundled versioned schema, and limit the summary to 240 items. Reject unknown versions, extra or duplicate fields, invalid timestamps, and invalid relationships.
 2. Reject control and formatting characters in aliases and labels. Scan every allowed string, including labels and names, for restricted values in both its original form and a Unicode-normalised validation copy. Look for GUID-shaped identifiers, raw provider resource paths, absolute URLs, and recognisable credential patterns such as bearer tokens, private-key blocks, and secret assignments. Match embedded values as well as a value that fills the field. These checks cover known patterns. Source preparation still requires sanitised aliases and labels.
 3. Reject the entire file before preview on any failure. Report the field path and the category of the problem without echoing the field value. Discard the input from the review flow and keep it out of logs, saved projects, and exports.
 
