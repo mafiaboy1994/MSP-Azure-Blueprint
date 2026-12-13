@@ -3,6 +3,7 @@ import northwind from '../../docs/fixtures/northwind-inventory.v1.json' with { t
 import { fictionalProject } from '../assessment/fictional-project';
 import { copyProject, type Project } from '../projects/project';
 import {
+  MAX_PROJECT_BYTES,
   readProjectFile,
   serializeProject,
   validateProject,
@@ -23,8 +24,7 @@ async function read(value: unknown = northwind) {
   return readInventorySummary(new Blob([JSON.stringify(value)]));
 }
 
-function setup() {
-  const project = fictionalProject();
+function setup(project = fictionalProject()) {
   const { nodes } = project.currentState.topology;
   const root = nodes.find(({ kind }) => kind === 'tenant')!;
   const group = nodes.find(({ kind }) => kind === 'managementGroup')!;
@@ -36,6 +36,7 @@ function setup() {
         throw new ProjectStorageError('This project changed in another tab.');
       }
       const changed = change(structuredClone(current.project));
+      if (changed === undefined) return current;
       const next = validateProject(changed);
       serializeProject(next);
       current = { project: next, revision: revision + 1 };
@@ -238,6 +239,8 @@ describe('inventory evidence persistence', () => {
       [unmatched],
       store.repository,
     );
+    expect(retry).toBe(second);
+    expect(retry.revision).toBe(second.revision);
     expect(onlyScope(retry.project).snapshots).toEqual(
       onlyScope(first.project).snapshots,
     );
@@ -403,14 +406,100 @@ describe('inventory evidence persistence', () => {
     expect(store.saved).toBe(before);
   });
 
-  it('rejects a changed root or a different selection for a saved observation', async () => {
-    const store = setup();
+  it.each(['unlinked', 'stale'] as const)(
+    'confirms an %s observation from the same capture',
+    async (status) => {
+      const store = setup();
+      const summary = await read();
+      const saved = await saveInventoryEvidence(
+        store.saved,
+        summary,
+        store.root.id,
+        [
+          {
+            itemKey: ordersKey,
+            currentId: status === 'unlinked' ? null : store.orders.id,
+          },
+        ],
+        store.repository,
+      );
+      const original = onlyScope(saved.project);
+      let review = saved;
+      let currentId = store.orders.id;
+      if (status === 'stale') {
+        const replacement = { ...store.orders, id: crypto.randomUUID() };
+        currentId = replacement.id;
+        review = await store.repository.update(
+          saved.project.metadata.id,
+          saved.revision,
+          (project) => {
+            const unplaced = placeComponent(
+              project.currentState.topology,
+              store.orders,
+              '',
+            );
+            project.currentState.topology = placeComponent(
+              unplaced,
+              replacement,
+              store.group.id,
+            );
+            return project;
+          },
+        );
+        expect(
+          previewProjectInventory(
+            review.project,
+            summary,
+            store.root.id,
+          ).items.find(({ item }) => item.key === ordersKey)?.match.status,
+        ).toBe('stale-link');
+      }
+
+      const confirmed = await saveInventoryEvidence(
+        review,
+        summary,
+        store.root.id,
+        [{ itemKey: ordersKey, currentId }],
+        store.repository,
+      );
+      expect(confirmed.revision).toBe(review.revision + 1);
+      expect(onlyScope(confirmed.project)).toEqual({
+        ...original,
+        observations: [{ ...original.observations[0], currentId }],
+      });
+      expect(
+        previewProjectInventory(
+          confirmed.project,
+          summary,
+          store.root.id,
+        ).items.find(({ item }) => item.key === ordersKey)?.match,
+      ).toMatchObject({ status: 'confirmed', component: { id: currentId } });
+    },
+  );
+
+  it('rejects selecting another root or replacing a live link from the same capture', async () => {
+    const project = fictionalProject();
+    const { topology } = project.currentState;
+    const root = topology.nodes.find(({ kind }) => kind === 'tenant')!;
+    const orders = topology.nodes.find(({ kind }) => kind === 'subscription')!;
+    const alternative = {
+      ...orders,
+      id: crypto.randomUUID(),
+      name: 'Training replacement',
+    };
+    project.currentState.topology = placeComponent(
+      topology,
+      alternative,
+      root.id,
+    );
+    const store = setup(project);
     const summary = await read();
+    const selection = [{ itemKey: ordersKey, currentId: store.orders.id }];
     const saved = await saveInventoryEvidence(
       store.saved,
       summary,
       store.root.id,
-      [unmatched],
+      selection,
       store.repository,
     );
     await expect(
@@ -418,7 +507,7 @@ describe('inventory evidence persistence', () => {
         saved,
         summary,
         store.group.id,
-        [unmatched],
+        selection,
         store.repository,
       ),
     ).rejects.toMatchObject({ code: 'different-bound-root' });
@@ -427,12 +516,58 @@ describe('inventory evidence persistence', () => {
         saved,
         summary,
         store.root.id,
-        [{ itemKey: sandboxKey, currentId: store.orders.id }],
+        [{ itemKey: ordersKey, currentId: alternative.id }],
         store.repository,
       ),
     ).rejects.toMatchObject({ code: 'different-accepted-link' });
     expect(store.saved).toBe(saved);
   });
+
+  it.each(['snapshot provenance', 'unselected saved observation'] as const)(
+    'rejects a replay when restored %s disagrees with the capture',
+    async (field) => {
+      const store = setup();
+      const summary = await read();
+      const accepted = await saveInventoryEvidence(
+        store.saved,
+        summary,
+        store.root.id,
+        [unmatched, { itemKey: ordersKey, currentId: null }],
+        store.repository,
+      );
+      const original = onlyScope(accepted.project);
+      const restored = structuredClone(accepted.project);
+      const scope = onlyScope(restored);
+      if (field === 'snapshot provenance') {
+        scope.snapshots[0]!.sourceLabel = 'Northwind workshop backup label';
+      } else {
+        scope.observations[1] = {
+          ...scope.observations[1]!,
+          name: 'Northwind workshop item',
+        };
+      }
+      const imported = await readProjectFile(
+        new Blob([serializeProject(restored)]),
+      );
+      const copied = setup(copyProject(imported.project));
+      const savedCopy = copied.saved;
+      expect(onlyScope(savedCopy.project).snapshots[0]?.digest).toBe(
+        original.snapshots[0]?.digest,
+      );
+
+      await expect(
+        saveInventoryEvidence(
+          savedCopy,
+          summary,
+          copied.root.id,
+          [unmatched],
+          copied.repository,
+        ),
+      ).rejects.toMatchObject({ code: 'inconsistent-snapshot' });
+      expect(copied.saved).toBe(savedCopy);
+      expect(copied.saved.revision).toBe(1);
+    },
+  );
 });
 
 describe('inventory evidence in portable projects', () => {
@@ -454,6 +589,66 @@ describe('inventory evidence in portable projects', () => {
         new Blob([JSON.stringify({ ...legacy, inventoryEvidence })]),
       ),
     ).rejects.toThrow('v1alpha6 schema');
+  });
+
+  it('can export and round-trip a v1alpha6 backup just below the byte limit', async () => {
+    const { inventoryEvidence, ...project } = fictionalProject();
+    const actions: Project['remediation']['actions'] = Array.from(
+      { length: 300 },
+      (_, index) => ({
+        id: crypto.randomUUID(),
+        title: 'Fictional remediation action ' + index,
+        outcome: 'F'.repeat(1900),
+        kind: 'implementation',
+        findingIds: [],
+        requirementIds: [],
+        acceptanceCriteria: '',
+        owner: '',
+        priorityOverride: null,
+        effort: 'unestimated',
+        dependencyIds: [],
+        prerequisites: '',
+        phase: '',
+        status: 'planned',
+        notes: '',
+      }),
+    );
+    const legacy = {
+      ...project,
+      schema: 'urn:msp-azure-blueprint:project:v1alpha6',
+      schemaVersion: 'v1alpha6',
+      provenance: { ...project.provenance, schemaVersion: 'v1alpha6' },
+      remediation: { actions },
+    };
+    const formatted = () => JSON.stringify(legacy, null, 2) + '\n';
+    let remaining = MAX_PROJECT_BYTES - 5 - new Blob([formatted()]).size;
+    for (const action of actions) {
+      if (remaining <= 0) break;
+      const length = Math.min(remaining, 2000);
+      action.notes = 'F'.repeat(length);
+      remaining -= length;
+    }
+
+    const backup = new Blob([formatted()]);
+    expect(backup.size).toBe(MAX_PROJECT_BYTES - 5);
+    const { project: migrated, migratedFrom } = await readProjectFile(backup);
+    expect(migratedFrom).toBe('v1alpha6');
+    expect(migrated.inventoryEvidence).toEqual(inventoryEvidence);
+    expect(migrated.remediation.actions).toEqual(actions);
+    expect(
+      new Blob([JSON.stringify(migrated, null, 2) + '\n']).size,
+    ).toBeGreaterThan(MAX_PROJECT_BYTES);
+
+    for (const saved of [migrated, copyProject(migrated)]) {
+      const exported = new Blob([serializeProject(saved)]);
+      expect(exported.size).toBeLessThanOrEqual(MAX_PROJECT_BYTES);
+      const roundTrip = await readProjectFile(exported);
+      expect(roundTrip.project).toEqual(saved);
+    }
+    for (const action of migrated.remediation.actions) {
+      action.notes = 'F'.repeat(2000);
+    }
+    expect(() => serializeProject(migrated)).toThrow('exceeds 1 MiB');
   });
 
   it.each([

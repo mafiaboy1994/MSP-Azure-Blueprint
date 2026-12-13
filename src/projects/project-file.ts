@@ -576,25 +576,26 @@ export function serializeProject(project: Project): string {
 }
 
 export function portableJson(project: Project): string {
-  const json =
-    JSON.stringify(
-      project,
-      (_key, value: unknown) => {
-        if (!isDocument(value)) return value;
-        return Object.fromEntries(
-          Object.keys(value)
-            .sort()
-            .map((key) => [key, value[key]]),
-        );
-      },
-      2,
-    ) + '\n';
-  if (new TextEncoder().encode(json).length > MAX_PROJECT_BYTES) {
+  function sortFields(_key: string, value: unknown) {
+    if (!isDocument(value)) return value;
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, value[key]]),
+    );
+  }
+
+  const encoder = new TextEncoder();
+  const formatted = JSON.stringify(project, sortFields, 2) + '\n';
+  if (encoder.encode(formatted).length <= MAX_PROJECT_BYTES) return formatted;
+
+  const compact = JSON.stringify(project, sortFields) + '\n';
+  if (encoder.encode(compact).length > MAX_PROJECT_BYTES) {
     throw new ProjectFileError(
       'The project exceeds ' +
         PROJECT_SIZE_LABEL +
         '. Shorten long notes or remove unused records.',
     );
   }
-  return json;
+  return compact;
 }

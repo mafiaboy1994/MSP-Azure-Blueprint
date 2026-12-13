@@ -25,10 +25,11 @@ export interface ProjectRepository {
   list(): Promise<ProjectListing>;
   get(id: string): Promise<SavedProject | undefined>;
   add(project: Project): Promise<SavedProject>;
+  // Return undefined to keep the current revision after checking it.
   update(
     id: string,
     revision: number,
-    change: (current: Project) => Project,
+    change: (current: Project) => Project | undefined,
   ): Promise<SavedProject>;
   delete(id: string, revision: number): Promise<void>;
 }
@@ -179,7 +180,9 @@ export const projectRepository: ProjectRepository = {
   update: (id, revision, change) =>
     transact('readwrite', async (store) => {
       const current = await checkRevision(store, id, revision);
-      const project = validateProject(change(current.project));
+      const changed = change(current.project);
+      if (changed === undefined) return current;
+      const project = validateProject(changed);
       if (project.metadata.id !== id)
         throw new ProjectStorageError(
           'A saved project must keep its identifier.',

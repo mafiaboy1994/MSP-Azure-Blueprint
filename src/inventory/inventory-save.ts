@@ -127,22 +127,50 @@ export async function saveInventoryEvidence(
           .filter(({ snapshotKey }) => snapshotKey === snapshot.snapshotKey)
           .map((item) => [item.key, item]),
       );
+      if (
+        previousSnapshot &&
+        (previousSnapshot.schemaVersion !== snapshot.schemaVersion ||
+          previousSnapshot.sourceKind !== snapshot.sourceKind ||
+          previousSnapshot.sourceLabel !== snapshot.sourceLabel ||
+          previousSnapshot.capturedAt !== snapshot.capturedAt ||
+          previousSnapshot.scopeRootName !== snapshot.scopeRootName)
+      ) {
+        throw new InventoryValidationError('inconsistent-snapshot', '#/source');
+      }
+      for (const observation of recorded.values()) {
+        const item = items.get(observation.key);
+        if (
+          !item ||
+          item.kind !== observation.kind ||
+          item.name !== observation.name ||
+          item.parentKey !== observation.parentKey
+        ) {
+          throw new InventoryValidationError(
+            'inconsistent-snapshot',
+            '#/items',
+          );
+        }
+      }
+
       const currentKinds = new Map(
         hierarchyRows(topology)
           .filter((row) => row.ancestors.includes(binding.rootId))
           .map(({ node }) => [node.id, node.kind]),
       );
-      const additions: InventoryEvidenceObservation[] = [];
+      const changes = new Map<string, InventoryEvidenceObservation>();
       for (const observation of selected) {
         const existing = recorded.get(observation.key);
-        if (existing) {
-          if (existing.currentId !== observation.currentId) {
-            throw new InventoryValidationError(
-              'different-accepted-link',
-              '#/items',
-            );
-          }
-          continue;
+        if (existing?.currentId === observation.currentId) continue;
+        if (
+          existing &&
+          (observation.currentId === null ||
+            (existing.currentId !== null &&
+              currentKinds.get(existing.currentId) === existing.kind))
+        ) {
+          throw new InventoryValidationError(
+            'different-accepted-link',
+            '#/items',
+          );
         }
         if (
           observation.currentId !== null &&
@@ -153,14 +181,25 @@ export async function saveInventoryEvidence(
             '#/items',
           );
         }
-        additions.push(observation);
+        changes.set(
+          observation.key,
+          existing
+            ? { ...existing, currentId: observation.currentId }
+            : observation,
+        );
       }
-      if (additions.length === 0) return project;
+      if (changes.size === 0) return undefined;
 
+      const retained =
+        previous?.observations.filter(
+          ({ snapshotKey, key }) =>
+            snapshotKey !== snapshot.snapshotKey || !changes.has(key),
+        ) ?? [];
       const scope: InventoryEvidenceScope = {
         ...binding,
         snapshots: previousSnapshot ? snapshots : [...snapshots, snapshot],
-        observations: [...(previous?.observations ?? []), ...additions],
+        // Put new confirmations last so the preview uses the most recent review.
+        observations: [...retained, ...changes.values()],
       };
       const scopes = previous
         ? project.inventoryEvidence.map((entry) =>

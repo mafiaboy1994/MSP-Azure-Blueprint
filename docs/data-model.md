@@ -124,7 +124,7 @@ The schema must prohibit dedicated fields for credentials or secrets. Free-text 
 
 Each entry in `inventoryEvidence` binds stable source and scope aliases to a current-state root ID. For each accepted capture it retains the snapshot alias, inventory schema version, source kind and label, declared root label, UTC capture time, and a SHA-256 digest of the validated summary. The digest ignores JSON formatting, property order, and item order.
 
-Each accepted observation retains its item alias, observed kind and name, declared parent alias, and any explicitly confirmed current component ID. A parent alias can identify an observation omitted from the accepted selection. A capture and item alias identify one immutable observation within a binding. Later captures can supply a new confirmed link while earlier evidence retains its original link. Accepting a capture and its binding takes a single revision-checked update.
+Each accepted observation retains its item alias, observed kind and name, declared parent alias, and any explicitly confirmed current component ID. A parent alias can identify an observation omitted from the accepted selection. A capture and item alias identify one observation within a binding. Its captured fields stay fixed. A later review of the same capture can confirm an unlinked observation or replace a stale link with an eligible component. Later captures can also record new confirmations. Saving checks the project revision and leaves it unchanged when the selection adds nothing.
 
 Exports include the accepted observations and their provenance. Copy and import keep the stable aliases and remap current component IDs. Deleted components remain stale through a copy so previous evidence remains readable.
 

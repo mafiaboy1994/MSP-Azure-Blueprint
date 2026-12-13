@@ -50,8 +50,10 @@ const errorMessages = {
   'duplicate-selection': 'An inventory observation can be selected only once.',
   'changed-snapshot':
     'This snapshot key already identifies different content. Give this capture a new key.',
+  'inconsistent-snapshot':
+    'Saved inventory evidence disagrees with this capture. Check the saved project before continuing.',
   'different-accepted-link':
-    'This observation already has a saved selection for this snapshot.',
+    'A confirmed link can be replaced here when its previous component is stale.',
   'invalid-evidence-link':
     'Choose a current component of the same kind within the bound scope.',
   'duplicate-binding': 'This source and scope already have multiple bindings.',
