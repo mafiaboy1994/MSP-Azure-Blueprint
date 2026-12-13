@@ -4,7 +4,7 @@ MSP Azure Blueprint is a proposed local-first design and assessment tool for man
 
 It helps an assessor describe an existing Azure estate, design its target landing zone, compare the two states, and generate a prioritised remediation plan.
 
-> **Project status:** WP09 adds starting profiles, first-run help, and browser and security checks.
+> **Project status:** v0.1.0-alpha.1 is a private preview under release review. [Release readiness](docs/release-readiness.md)
 
 ## Run locally
 
@@ -105,5 +105,5 @@ MSP Azure Blueprint is an independent community product name. It does not use th
 
 ## Licensing
 
-No licence has been selected yet. Do not assume permission to reuse or redistribute the project until a licence is added.
+MSP Azure Blueprint is licensed under the [MIT License](LICENSE). The static build includes the project licence and `THIRD-PARTY-NOTICES.md` for bundled dependencies.
 

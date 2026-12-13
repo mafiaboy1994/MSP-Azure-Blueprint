@@ -1,6 +1,31 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { routeHref, routes } from '../src/routes';
+
+test('the static build serves the project licence and third-party notices', async ({
+  request,
+}) => {
+  const projectLicence = await request.get('./LICENSE');
+  expect(projectLicence.ok()).toBe(true);
+  expect(await projectLicence.text()).toBe(
+    await readFile(new URL('../LICENSE', import.meta.url), 'utf8'),
+  );
+  const notices = await request.get('./THIRD-PARTY-NOTICES.md');
+  expect(notices.ok()).toBe(true);
+  const text = await notices.text();
+  for (const packageName of [
+    '@cfworker/json-schema',
+    'react',
+    'react-dom',
+    'scheduler',
+  ]) {
+    expect(text).toContain(packageName);
+  }
+  expect(text).toContain('Permission is hereby granted');
+  expect(text).toContain('Copyright (c) 2020 Jeremy Danyow');
+  expect(text).toContain('VoidZero Inc. and Vite contributors');
+});
 
 test('every page opens and reloads from the production build on a subpath', async ({
   page,

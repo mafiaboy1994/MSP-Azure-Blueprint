@@ -449,6 +449,19 @@ export function CustomerReport({
           <ul className="report-records">
             {attention.map((result) => {
               const review = reviews.get(result.key);
+              const area = assessmentAreas.find(({ id }) => id === result.area);
+              const subjects = [
+                ...new Set(
+                  result.references
+                    .filter(
+                      ({ kind }) =>
+                        kind !== 'area' &&
+                        kind !== 'response' &&
+                        kind !== 'evidence',
+                    )
+                    .map(({ label }) => label),
+                ),
+              ];
               return (
                 <li className="report-record" key={result.key}>
                   <p className="report-record-title">{result.title}</p>
@@ -457,8 +470,14 @@ export function CustomerReport({
                     {result.state === 'triggered'
                       ? 'Triggered'
                       : 'Undetermined'}
+                    {area && ' · ' + area.title}
                   </p>
                   <p>{result.explanation}</p>
+                  {subjects.length > 0 && (
+                    <p className="report-muted">
+                      Affected records · {subjects.join('; ')}
+                    </p>
+                  )}
                   <p>Guidance · {result.guidance}</p>
                   {result.facts.map(({ label, value }, index) => (
                     <p className="report-muted" key={label + index}>

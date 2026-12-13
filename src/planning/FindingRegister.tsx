@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { severities } from '../analysis/analysis';
 import type { analyseProject } from '../analysis/evaluate';
 import { confidenceLevels } from '../assessment/assessment';
@@ -42,12 +42,30 @@ export function FindingRegister({
   const [editor, setEditor] = useState<{ finding: Finding; isNew: boolean }>();
   const [removing, setRemoving] = useState<Finding>();
   const [disposition, setDisposition] = useState('all');
+  const [focusFindingId, setFocusFindingId] = useState<string>();
+  const savedFindingButton = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (focusFindingId) savedFindingButton.current?.focus();
+  }, [focusFindingId]);
+
   const candidates = findingCandidates(project, evaluation);
   const registered = new Set(findings.map(({ origin }) => origin.key));
   const active = new Set(candidates.map(({ origin }) => origin.key));
-  const available = candidates.filter(
-    ({ origin }) => !registered.has(origin.key),
-  );
+  const available = candidates
+    .filter(({ origin }) => !registered.has(origin.key))
+    .map((candidate) => {
+      const { area, title, subject } = candidate.origin;
+      const designArea = assessmentAreas.find(({ id }) => id === area)?.title;
+      const sourceLabel = [title, designArea, subject]
+        .filter(Boolean)
+        .join(' · ');
+      return { candidate, designArea, sourceLabel };
+    });
+  const labelCounts = new Map<string, number>();
+  for (const { sourceLabel } of available) {
+    labelCounts.set(sourceLabel, (labelCounts.get(sourceLabel) ?? 0) + 1);
+  }
   const visible = findings.filter(
     (finding) => disposition === 'all' || finding.disposition === disposition,
   );
@@ -273,6 +291,11 @@ export function FindingRegister({
                       type="button"
                       className="record-action"
                       aria-label={'Edit finding ' + finding.title}
+                      ref={
+                        finding.id === focusFindingId
+                          ? savedFindingButton
+                          : undefined
+                      }
                       onClick={() => setEditor({ finding, isNew: false })}
                     >
                       Edit
@@ -306,30 +329,48 @@ export function FindingRegister({
         <h2 id="candidate-findings">Candidate results</h2>
         {available.length ? (
           <ul className="record-list analysis-records">
-            {available.map((item) => (
-              <li key={item.origin.key}>
-                <div>
-                  <p className="record-title">{item.origin.title}</p>
-                  <p className="project-muted">
-                    {findingClasses[item.origin.classification]} ·{' '}
-                    {item.origin.explanation}
-                  </p>
-                  {item.origin.subject && (
-                    <p className="project-muted">{item.origin.subject}</p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="record-action"
-                  aria-label={'Create finding from ' + item.origin.title}
-                  onClick={() =>
-                    setEditor({ finding: createFinding(item), isNew: true })
-                  }
-                >
-                  Create finding
-                </button>
-              </li>
-            ))}
+            {available.map(({ candidate, designArea, sourceLabel }, index) => {
+              const { origin } = candidate;
+              return (
+                <li key={origin.key}>
+                  <div>
+                    <p className="record-title">{origin.title}</p>
+                    <p className="project-muted">
+                      {[
+                        findingClasses[origin.classification],
+                        designArea,
+                        origin.explanation,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                    {origin.subject && (
+                      <p className="project-muted">{origin.subject}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="record-action"
+                    aria-label={
+                      (labelCounts.get(sourceLabel) ?? 0) > 1
+                        ? 'Create finding (candidate ' +
+                          (index + 1) +
+                          ') from ' +
+                          sourceLabel
+                        : 'Create finding from ' + sourceLabel
+                    }
+                    onClick={() =>
+                      setEditor({
+                        finding: createFinding(candidate),
+                        isNew: true,
+                      })
+                    }
+                  >
+                    Create finding
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="project-empty">
@@ -351,6 +392,11 @@ export function FindingRegister({
                     finding.id === record.id ? record : finding,
                   ),
             );
+            if (editor.isNew) {
+              if (disposition !== 'all' && disposition !== record.disposition)
+                setDisposition('all');
+              setFocusFindingId(record.id);
+            }
             setEditor(undefined);
           }}
         />

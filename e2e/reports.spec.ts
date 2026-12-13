@@ -40,6 +40,18 @@ test('prints a customer report with provenance and the selected architecture for
   await expect(
     report.getByRole('heading', { name: 'Provenance and source notes' }),
   ).toBeVisible();
+  const readiness = report.getByRole('region', {
+    name: 'Target-readiness and consistency checks',
+  });
+  const billingCheck = readiness
+    .getByRole('listitem')
+    .filter({ hasText: 'Complete current-state coverage' })
+    .filter({ hasText: 'Azure billing and tenant' });
+  await expect(
+    billingCheck.getByText(
+      /Affected records · Are tenant boundaries and ownership documented/,
+    ),
+  ).toBeVisible();
   await expect(
     report.getByText(/did not connect to Azure or verify/),
   ).toBeVisible();

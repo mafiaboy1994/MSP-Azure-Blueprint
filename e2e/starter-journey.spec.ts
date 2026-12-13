@@ -47,6 +47,7 @@ test('opens blank and greenfield projects with distinct first steps', async ({
 
 test('takes the fictional brownfield project from onboarding through findings and handover', async ({
   page,
+  context,
 }) => {
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
@@ -61,7 +62,43 @@ test('takes the fictional brownfield project from onboarding through findings an
   await expect(
     page.locator('meta[http-equiv="Content-Security-Policy"]'),
   ).toHaveAttribute('content', /default-src 'none'.*script-src 'self'/);
-  await page.getByRole('link', { name: 'Open gap analysis' }).click();
+  await expect(
+    page.getByRole('link', { name: 'Open gap analysis' }),
+  ).toBeVisible();
+  await context.setOffline(true);
+  await sections.getByRole('link', { name: 'Engagement', exact: true }).click();
+  await expect(
+    page.getByText(
+      'Separate production and test workloads into different subscriptions.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await sections
+    .getByRole('link', { name: 'Current state', exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Evidence register' })
+      .getByText('Fictional subscription workshop', { exact: true }),
+  ).toBeVisible();
+  await sections
+    .getByRole('link', { name: 'Target state', exact: true })
+    .click();
+  await expect(
+    page.getByText('Production workloads', { exact: true }),
+  ).toBeVisible();
+  await sections
+    .getByRole('link', { name: 'Architecture', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Changes', exact: true }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Architecture changes' })
+      .getByText('Planned move', { exact: true }),
+  ).toBeVisible();
+  await sections
+    .getByRole('link', { name: 'Gap analysis', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Findings', exact: true }).click();
   await page
     .getByRole('button', {
@@ -101,7 +138,6 @@ test('takes the fictional brownfield project from onboarding through findings an
   await expect(page.getByText('High priority', { exact: true })).toBeVisible();
 
   await sections.getByRole('link', { name: 'Reports and exports' }).click();
-  await page.reload();
   const report = page.getByRole('article', {
     name: 'Fictional Northwind rehearsal',
   });
@@ -119,6 +155,19 @@ test('takes the fictional brownfield project from onboarding through findings an
   expect(
     await page.evaluate(() => document.documentElement.dataset.cspViolation),
   ).toBeUndefined();
+
+  for (const [button, field] of [
+    ['Download remediation CSV', '"Plan the fictional subscription split"'],
+    [
+      'Download decision register CSV',
+      '"Place production and test workloads in separate subscriptions."',
+    ],
+  ] as const) {
+    const pendingCsv = page.waitForEvent('download');
+    await page.getByRole('button', { name: button, exact: true }).click();
+    const csv = await pendingCsv;
+    expect(await readFile(await csv.path(), 'utf8')).toContain(field);
+  }
 
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download project JSON' }).click();
@@ -142,6 +191,11 @@ test('takes the fictional brownfield project from onboarding through findings an
   expect(new URL(page.url()).hash).not.toBe(
     new URL(sourceUrl).hash.replace(/\/reports$/, ''),
   );
+  await expect(
+    page.getByRole('link', { name: 'Open reports and exports' }),
+  ).toBeVisible();
+  await context.setOffline(false);
+  await page.reload();
   await expect(
     page.getByRole('link', { name: 'Open reports and exports' }),
   ).toBeVisible();

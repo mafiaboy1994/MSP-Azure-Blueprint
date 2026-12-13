@@ -2,6 +2,7 @@
   "name": "msp-azure-blueprint",
   "version": "0.1.0-alpha.1",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24 <25"
