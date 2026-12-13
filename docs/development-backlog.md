@@ -313,9 +313,25 @@ Outcome: an assessor can compare accepted evidence from an earlier and later cap
 - Let assessors choose a baseline and follow-up in **Architecture → Current** and review the results. Carry the two captures and their provenance into the printable handover.
 - Check the Northwind rehearsal, cross-scope rejection, unchanged authored state and findings, and reproducibility after project export and reimport.
 
+## WP13 — IaC scaffolding and implementation-plan generation
+
+**Status** Scope and handover contract proposed.
+
+Outcome: a delivery engineer can review selected remediation work, its order and blockers, and the decisions that justify it.
+
+### First slice
+
+- Review the [implementation plan contract](implementation-plan.md) and [architecture decision](decisions/0011-derive-implementation-plans-from-saved-projects.md).
+- Rehearse the [fictional Northwind input](fixtures/northwind-implementation-plan.v1.json) against the [expected Markdown handover](fixtures/northwind-implementation-plan.expected.md).
+
+### Later slices
+
+- Generate the dependency-ordered Markdown handover from one saved project revision.
+- Add a draft Bicep scaffold for explicitly selected new management groups with required parameters and local compilation checks in CI.
+- Rehearse determinism, blocked prerequisites, out-of-scope work, and safe export of authored text.
+
 ## Deferred work packages
 
-- **WP13:** IaC scaffolding and implementation-plan generation.
 - **WP14:** Controlled deployment, approvals, and audit.
 - **WP15:** Shared MSP Blueprint portfolio integrations.
 

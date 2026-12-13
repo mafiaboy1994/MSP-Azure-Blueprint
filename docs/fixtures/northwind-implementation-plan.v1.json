@@ -1,0 +1,437 @@
+{
+  "savedProject": {
+    "revision": 7,
+    "project": {
+      "schema": "urn:msp-azure-blueprint:project:v1alpha7",
+      "schemaVersion": "v1alpha7",
+      "metadata": {
+        "id": "10000000-0000-4000-8000-000000001300",
+        "name": "Northwind Cycle Works",
+        "customerAlias": "Northwind",
+        "description": "Fictional WP13 implementation handover rehearsal.",
+        "status": "draft",
+        "createdAt": "2026-12-12T10:00:00Z",
+        "updatedAt": "2026-12-13T10:00:00Z"
+      },
+      "engagement": {
+        "purpose": "Review the production workload boundary and sequence its delivery.",
+        "requirements": [
+          {
+            "id": "10000000-0000-4000-8000-000000001310",
+            "category": "delivery",
+            "statement": "Establish a reviewed production workload boundary before changing the shared subscription placement.",
+            "priority": "must",
+            "source": "Fictional Northwind design review",
+            "status": "agreed",
+            "acceptanceMeasure": "Record the accepted group placement and a separately reviewed subscription move."
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001311",
+            "category": "delivery",
+            "statement": "Record the ownership and creation decisions for a shared operations group.",
+            "priority": "must",
+            "source": "Fictional Northwind design review",
+            "status": "agreed",
+            "acceptanceMeasure": "The owner and creation decision are recorded separately."
+          }
+        ],
+        "stakeholders": [],
+        "assumptions": [],
+        "scope": []
+      },
+      "currentState": {
+        "assessmentResponses": [],
+        "evidenceReferences": [],
+        "topology": {
+          "nodes": [
+            {
+              "id": "10000000-0000-4000-8000-000000001320",
+              "kind": "tenant",
+              "name": "Northwind recorded root",
+              "purpose": "Recorded tenant boundary",
+              "owner": "Northwind platform team",
+              "subscriptionRole": null,
+              "observation": "reported",
+              "evidenceIds": []
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001321",
+              "kind": "subscription",
+              "name": "Shared orders and test",
+              "purpose": "Recorded shared subscription",
+              "owner": "Northwind platform team",
+              "subscriptionRole": "workload",
+              "observation": "reported",
+              "evidenceIds": []
+            }
+          ],
+          "relationships": [
+            {
+              "id": "10000000-0000-4000-8000-000000001325",
+              "kind": "parent",
+              "parentId": "10000000-0000-4000-8000-000000001320",
+              "childId": "10000000-0000-4000-8000-000000001321"
+            }
+          ]
+        }
+      },
+      "targetState": {
+        "topology": {
+          "nodes": [
+            {
+              "id": "10000000-0000-4000-8000-000000001322",
+              "kind": "tenant",
+              "name": "Northwind target root",
+              "purpose": "Target tenant boundary",
+              "owner": "Northwind platform team",
+              "subscriptionRole": null
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001323",
+              "kind": "managementGroup",
+              "name": "Production workloads group",
+              "purpose": "Production workload boundary",
+              "owner": "Northwind platform team",
+              "subscriptionRole": null
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001324",
+              "kind": "subscription",
+              "name": "Shared orders and test",
+              "purpose": "Proposed subscription placement",
+              "owner": "Northwind platform team",
+              "subscriptionRole": "workload"
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001335",
+              "kind": "managementGroup",
+              "name": "Shared operations group",
+              "purpose": "Proposed ownership boundary for shared operations workloads.",
+              "owner": "Northwind operations team",
+              "subscriptionRole": null
+            }
+          ],
+          "relationships": [
+            {
+              "id": "10000000-0000-4000-8000-000000001326",
+              "kind": "parent",
+              "parentId": "10000000-0000-4000-8000-000000001322",
+              "childId": "10000000-0000-4000-8000-000000001323"
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001327",
+              "kind": "parent",
+              "parentId": "10000000-0000-4000-8000-000000001323",
+              "childId": "10000000-0000-4000-8000-000000001324"
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000001336",
+              "kind": "parent",
+              "parentId": "10000000-0000-4000-8000-000000001322",
+              "childId": "10000000-0000-4000-8000-000000001335"
+            }
+          ]
+        },
+        "designDecisions": [
+          {
+            "id": "10000000-0000-4000-8000-000000001330",
+            "statement": "Create a production workloads management group in the target Northwind hierarchy.",
+            "designArea": "organisation",
+            "rationale": "Establish an owned boundary for production workloads before planning the move.",
+            "alternatives": "Keep the existing recorded placement while the design is reviewed.",
+            "tradeOffs": "Sequence the platform change before any subscription move.",
+            "requirementIds": ["10000000-0000-4000-8000-000000001310"],
+            "scopeNodeIds": ["10000000-0000-4000-8000-000000001323"],
+            "scopeNote": "The new management group within the fictional Northwind hierarchy.",
+            "owner": "Northwind platform team",
+            "status": "accepted",
+            "decidedOn": "2026-12-13",
+            "supersededById": null,
+            "supersededFromStatus": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001331",
+            "statement": "Place the shared subscription under the production workloads management group after review.",
+            "designArea": "organisation",
+            "rationale": "Review the boundary and change window before approving the move.",
+            "alternatives": "Keep the existing recorded placement while the design is reviewed.",
+            "tradeOffs": "Sequence the platform change before any subscription move.",
+            "requirementIds": ["10000000-0000-4000-8000-000000001310"],
+            "scopeNodeIds": ["10000000-0000-4000-8000-000000001324"],
+            "scopeNote": "The existing shared subscription.",
+            "owner": "Northwind platform team",
+            "status": "proposed",
+            "decidedOn": null,
+            "supersededById": null,
+            "supersededFromStatus": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001338",
+            "statement": "Create the shared operations management group.",
+            "designArea": "organisation",
+            "rationale": "Review whether shared operations needs its own management group.",
+            "alternatives": "Keep the existing recorded placement while the design is reviewed.",
+            "tradeOffs": "Sequence the platform change before any subscription move.",
+            "requirementIds": ["10000000-0000-4000-8000-000000001311"],
+            "scopeNodeIds": ["10000000-0000-4000-8000-000000001335"],
+            "scopeNote": "The proposed shared operations group.",
+            "owner": "Northwind operations team",
+            "status": "proposed",
+            "decidedOn": null,
+            "supersededById": null,
+            "supersededFromStatus": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001339",
+            "statement": "Record the owner of the proposed shared operations group.",
+            "designArea": "organisation",
+            "rationale": "Identify who will review the proposed operations boundary.",
+            "alternatives": "Keep the existing recorded placement while the design is reviewed.",
+            "tradeOffs": "Sequence the platform change before any subscription move.",
+            "requirementIds": ["10000000-0000-4000-8000-000000001311"],
+            "scopeNodeIds": ["10000000-0000-4000-8000-000000001335"],
+            "scopeNote": "The proposed shared operations group's ownership.",
+            "owner": "Northwind operations team",
+            "status": "accepted",
+            "decidedOn": "2026-12-13",
+            "supersededById": null,
+            "supersededFromStatus": null
+          }
+        ],
+        "exceptions": []
+      },
+      "architecture": {
+        "mappings": [
+          {
+            "id": "10000000-0000-4000-8000-000000001328",
+            "intention": "match",
+            "currentId": "10000000-0000-4000-8000-000000001320",
+            "targetId": "10000000-0000-4000-8000-000000001322",
+            "note": "The recorded and target tenant boundaries describe the same fictional scope."
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001329",
+            "intention": "add",
+            "currentId": null,
+            "targetId": "10000000-0000-4000-8000-000000001323",
+            "note": "Create the group specified in the accepted target decision."
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001332",
+            "intention": "match",
+            "currentId": "10000000-0000-4000-8000-000000001321",
+            "targetId": "10000000-0000-4000-8000-000000001324",
+            "note": "The subscription is an existing component under a proposed new parent."
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001337",
+            "intention": "add",
+            "currentId": null,
+            "targetId": "10000000-0000-4000-8000-000000001335",
+            "note": "A planned addition awaiting the creation decision."
+          }
+        ]
+      },
+      "analysis": {
+        "comparisons": [],
+        "manualGaps": [],
+        "reviews": [],
+        "evaluatedOn": null,
+        "findings": [
+          {
+            "id": "10000000-0000-4000-8000-000000001340",
+            "origin": {
+              "key": "manual:northwind-production-group",
+              "classification": "manual",
+              "area": "organisation",
+              "title": "Production management group is missing from the recorded hierarchy",
+              "subject": "Shared orders and test",
+              "explanation": "The delivery plan needs a separate action to establish the production group.",
+              "recommendation": "Record the group creation as a prerequisite for the move.",
+              "comparison": {
+                "current": "The current topology has no recorded production group.",
+                "target": "An accepted decision records a production group under the target root.",
+                "method": "Assessor-authored comparison"
+              },
+              "rule": null
+            },
+            "title": "Production management group is missing from the recorded hierarchy",
+            "severity": "medium",
+            "confidence": "medium",
+            "disposition": "accepted",
+            "reason": "Recorded during the fictional Northwind handover review.",
+            "impact": "The production boundary and move sequence need separate delivery steps.",
+            "context": "Fictional Northwind rehearsal.",
+            "scopeIds": ["10000000-0000-4000-8000-000000001323"],
+            "evidenceIds": [],
+            "decisionId": "10000000-0000-4000-8000-000000001330",
+            "exceptionId": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001341",
+            "origin": {
+              "key": "manual:northwind-move-window",
+              "classification": "manual",
+              "area": "organisation",
+              "title": "Subscription move window needs confirmation",
+              "subject": "Shared orders and test",
+              "explanation": "The change window is awaiting review.",
+              "recommendation": "Confirm the change window before approving the move.",
+              "comparison": {
+                "current": "The subscription is recorded directly under the root.",
+                "target": "The proposed target places the subscription under the production group.",
+                "method": "Assessor-authored comparison"
+              },
+              "rule": null
+            },
+            "title": "Subscription move window needs confirmation",
+            "severity": "medium",
+            "confidence": "medium",
+            "disposition": "evidence",
+            "reason": "Recorded during the fictional Northwind handover review.",
+            "impact": "The production boundary and move sequence need separate delivery steps.",
+            "context": "Fictional Northwind rehearsal.",
+            "scopeIds": [
+              "10000000-0000-4000-8000-000000001321",
+              "10000000-0000-4000-8000-000000001324"
+            ],
+            "evidenceIds": [],
+            "decisionId": "10000000-0000-4000-8000-000000001331",
+            "exceptionId": null
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001342",
+            "origin": {
+              "key": "manual:northwind-operations-group",
+              "classification": "manual",
+              "area": "organisation",
+              "title": "Shared operations group creation is awaiting a decision",
+              "subject": "Shared operations group",
+              "explanation": "The ownership decision is recorded and the separate creation decision is still proposed.",
+              "recommendation": "Review the proposed creation with the recorded owner.",
+              "comparison": {
+                "current": "Shared operations is part of the recorded tenant boundary.",
+                "target": "The target includes a proposed shared operations group.",
+                "method": "Assessor-authored comparison"
+              },
+              "rule": null
+            },
+            "title": "Shared operations group creation is awaiting a decision",
+            "severity": "medium",
+            "confidence": "medium",
+            "disposition": "open",
+            "reason": "Recorded during the fictional Northwind handover review.",
+            "impact": "The delivery engineer needs a decision on the proposed group before scheduling creation.",
+            "context": "Fictional Northwind rehearsal.",
+            "scopeIds": ["10000000-0000-4000-8000-000000001335"],
+            "evidenceIds": [],
+            "decisionId": "10000000-0000-4000-8000-000000001338",
+            "exceptionId": null
+          }
+        ]
+      },
+      "remediation": {
+        "actions": [
+          {
+            "id": "10000000-0000-4000-8000-000000001349",
+            "title": "Move the shared subscription",
+            "kind": "implementation",
+            "outcome": "The shared subscription is placed under the agreed production group.",
+            "findingIds": ["10000000-0000-4000-8000-000000001341"],
+            "requirementIds": ["10000000-0000-4000-8000-000000001310"],
+            "acceptanceCriteria": "The recorded subscription placement matches the reviewed move decision.",
+            "owner": "Northwind platform team",
+            "priorityOverride": null,
+            "effort": "medium",
+            "dependencyIds": [
+              "10000000-0000-4000-8000-000000001352",
+              "10000000-0000-4000-8000-000000001350"
+            ],
+            "prerequisites": "Confirm the change window and review inherited controls.",
+            "phase": "Workload transition",
+            "status": "planned",
+            "notes": ""
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001352",
+            "title": "Confirm the subscription move window",
+            "kind": "evidence",
+            "outcome": "A change window is recorded by the fictional service owner.",
+            "findingIds": ["10000000-0000-4000-8000-000000001341"],
+            "requirementIds": ["10000000-0000-4000-8000-000000001310"],
+            "acceptanceCriteria": "The owner records a move window and the required review.",
+            "owner": "Northwind service owner",
+            "priorityOverride": null,
+            "effort": "small",
+            "dependencyIds": [],
+            "prerequisites": "Wait for the service owner to confirm the business window.",
+            "phase": "Workload transition",
+            "status": "deferred",
+            "notes": "The fictional service owner is reviewing the move schedule."
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001350",
+            "title": "Create the production workloads management group",
+            "kind": "implementation",
+            "outcome": "A separately owned production group is recorded under the target parent.",
+            "findingIds": ["10000000-0000-4000-8000-000000001340"],
+            "requirementIds": ["10000000-0000-4000-8000-000000001310"],
+            "acceptanceCriteria": "The new group and its parent match the accepted target design.",
+            "owner": "Northwind platform team",
+            "priorityOverride": null,
+            "effort": "small",
+            "dependencyIds": [],
+            "prerequisites": "Confirm the parent reference with the platform owner before delivery.",
+            "phase": "Foundation",
+            "status": "planned",
+            "notes": ""
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000001353",
+            "title": "Create the shared operations management group",
+            "kind": "implementation",
+            "outcome": "The shared operations group has a separate ownership boundary.",
+            "findingIds": ["10000000-0000-4000-8000-000000001342"],
+            "requirementIds": ["10000000-0000-4000-8000-000000001311"],
+            "acceptanceCriteria": "The shared operations group and its parent match the reviewed creation decision.",
+            "owner": "Northwind operations team",
+            "priorityOverride": null,
+            "effort": "small",
+            "dependencyIds": [],
+            "prerequisites": "Confirm the parent reference with the operations owner before delivery.",
+            "phase": "Foundation",
+            "status": "planned",
+            "notes": ""
+          }
+        ]
+      },
+      "inventoryEvidence": [],
+      "provenance": {
+        "applicationVersion": "0.1.0-alpha.3",
+        "schemaVersion": "v1alpha7",
+        "catalogueVersion": "1.0.0",
+        "rulesetVersion": null
+      }
+    }
+  },
+  "selections": [
+    {
+      "actionId": "10000000-0000-4000-8000-000000001349",
+      "decisionId": "10000000-0000-4000-8000-000000001331",
+      "operation": "manual",
+      "targetNodeId": "10000000-0000-4000-8000-000000001324"
+    },
+    {
+      "actionId": "10000000-0000-4000-8000-000000001353",
+      "decisionId": "10000000-0000-4000-8000-000000001339",
+      "operation": "createManagementGroup",
+      "targetNodeId": "10000000-0000-4000-8000-000000001335"
+    },
+    {
+      "actionId": "10000000-0000-4000-8000-000000001350",
+      "decisionId": "10000000-0000-4000-8000-000000001330",
+      "operation": "createManagementGroup",
+      "targetNodeId": "10000000-0000-4000-8000-000000001323"
+    }
+  ]
+}
