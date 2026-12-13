@@ -269,9 +269,34 @@ Acceptance criteria:
 - Licence and public-release approval are confirmed.
 - Product limitations and preview status are clear.
 
+## WP11 — Optional read-only Azure discovery and evidence correlation
+
+**Status** Scope and architecture proposed.
+
+Outcome: an assessor can review a small inventory summary against the current state and attach selected observations as evidence with traceable provenance.
+
+### First slice
+
+- Review the [proposed architecture decision and inventory contract](decisions/0009-review-inventory-evidence-locally.md).
+- Review the [fictional Northwind inventory fixture](fixtures/northwind-inventory.v1.json) and its expected outcomes against the existing Northwind starter.
+- Agree on the import validation, scope matching, and save boundaries before starting the import UI.
+
+### Implementation scope
+
+- Start with browser-local file review for management groups, subscriptions, and their parent relationships.
+- Show suggested matches, ambiguous matches, new observations, and parent differences before any save.
+- Allow the assessor to accept selected observations as current-state evidence. Carry the source, scope, and capture date through the evidence register, report, and portable project JSON.
+- Gate live read-only discovery on a separate architecture and threat-model review. Reassessment history and drift comparison belong to WP12. [Connected-mode security requirements](security.md#future-connected-capabilities)
+
+### Acceptance criteria
+
+- The Northwind rehearsal shows an agreeing match, an ambiguous match, a parent conflict, and an unmatched observation. The assessor can explain each outcome and choose which evidence to save.
+- Saving accepted evidence preserves authored assessment answers, topology, and target decisions. Reimporting the same summary creates no duplicate evidence.
+- Invalid or cross-scope input, cancellation, and failed saves leave the stored project revision intact.
+- Export and reimport preserve evidence provenance. Existing v0.1 project files remain readable with explicit migration tests if the project schema changes.
+
 ## Deferred work packages
 
-- **WP11:** Optional read-only Azure discovery and evidence correlation.
 - **WP12:** Drift comparison and reassessment lifecycle.
 - **WP13:** IaC scaffolding and implementation-plan generation.
 - **WP14:** Controlled deployment, approvals, and audit.
