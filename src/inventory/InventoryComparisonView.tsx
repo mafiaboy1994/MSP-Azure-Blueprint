@@ -1,10 +1,9 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ProjectDialog, projectError } from '../projects/project-controls';
 import {
   projectRepository,
   ProjectStorageError,
-  type SavedProject,
 } from '../projects/project-repository';
 import {
   compareInventoryCaptures,
@@ -13,6 +12,7 @@ import {
 } from './inventory-comparison';
 import {
   formatInventoryCaptureTime,
+  type InventoryEvidenceScope,
   type InventoryEvidenceSnapshot,
 } from './inventory-evidence';
 import type { InventoryScopeBinding } from './inventory-scope';
@@ -42,33 +42,12 @@ export default function InventoryComparisonView({
   const resultId = useId();
   const launcher = useRef<HTMLButtonElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
-  const [picker, setPicker] = useState<SavedProject>();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [result, setResult] = useState<ComparisonResult>();
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState('');
 
   useLayoutEffect(() => {
     if (result) resultHeading.current?.focus();
   }, [result]);
-
-  async function chooseCaptures() {
-    if (opening) return;
-    launcher.current?.focus();
-    setError('');
-    setOpening(true);
-    try {
-      setPicker(await readSavedProject(projectId));
-    } catch (failure) {
-      setError(
-        projectError(
-          failure,
-          'The saved captures could not be opened. Try again.',
-        ),
-      );
-    } finally {
-      setOpening(false);
-    }
-  }
 
   return (
     <>
@@ -88,17 +67,14 @@ export default function InventoryComparisonView({
             ref={launcher}
             className="project-button secondary"
             type="button"
-            aria-disabled={opening}
-            onClick={() => void chooseCaptures()}
+            onClick={() => {
+              launcher.current?.focus();
+              setPickerOpen(true);
+            }}
           >
-            {opening ? 'Loading captures…' : 'Choose captures'}
+            Choose captures
           </button>
         </div>
-        {error && (
-          <p className="project-error" role="alert">
-            {error}
-          </p>
-        )}
       </section>
       {result && (
         <section
@@ -138,13 +114,13 @@ export default function InventoryComparisonView({
           <ComparisonDetails result={result} />
         </section>
       )}
-      {picker && (
+      {pickerOpen && (
         <CapturePicker
-          saved={picker}
+          projectId={projectId}
           previous={result?.comparison}
-          onCancel={() => setPicker(undefined)}
+          onCancel={() => setPickerOpen(false)}
           onCompare={(selection) => {
-            setPicker(undefined);
+            setPickerOpen(false);
             setResult(selection);
           }}
         />
@@ -153,43 +129,81 @@ export default function InventoryComparisonView({
   );
 }
 
+type CapturePickerState =
+  | { status: 'loading' }
+  | { status: 'ready'; scopes: readonly InventoryEvidenceScope[] }
+  | { status: 'failed'; message: string };
+
 function CapturePicker({
-  saved,
+  projectId,
   previous,
   onCancel,
   onCompare,
 }: {
-  saved: SavedProject;
+  projectId: string;
   previous?: InventoryComparison;
   onCancel: () => void;
   onCompare: (result: ComparisonResult) => void;
 }) {
-  const scopes = saved.project.inventoryEvidence.filter(
-    ({ snapshots }) => snapshots.length >= 2,
-  );
-  const preferredScope = previous ? bindingKey(previous.binding) : '';
-  const previousScope = scopes.find(
-    (scope) => bindingKey(scope) === preferredScope,
-  );
-  const initialScope =
-    previousScope ?? (scopes.length === 1 ? scopes[0] : undefined);
-  const [scopeKey, setScopeKey] = useState(
-    initialScope ? bindingKey(initialScope) : '',
-  );
-  const scope = scopes.find((entry) => bindingKey(entry) === scopeKey);
-  const [baselineKey, setBaselineKey] = useState(
-    previousScope ? previous!.baseline.snapshotKey : '',
-  );
-  const [followUpKey, setFollowUpKey] = useState(
-    previousScope ? previous!.followUp.snapshotKey : '',
-  );
+  const [load, setLoad] = useState<CapturePickerState>({ status: 'loading' });
+  const [scopeKey, setScopeKey] = useState('');
+  const [baselineKey, setBaselineKey] = useState('');
+  const [followUpKey, setFollowUpKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const cancel = useRef<HTMLButtonElement>(null);
+  const scopeSelect = useRef<HTMLSelectElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
+  const scopes = load.status === 'ready' ? load.scopes : [];
+  const scope = scopes.find((entry) => bindingKey(entry) === scopeKey);
+  const problem = load.status === 'failed' ? load.message : error;
+
+  useEffect(() => {
+    let active = true;
+    void readSavedProject(projectId).then(
+      ({ project }) => {
+        if (!active) return;
+        const eligibleScopes = project.inventoryEvidence.filter(
+          ({ snapshots }) => snapshots.length >= 2,
+        );
+        const preferredKey = previous ? bindingKey(previous.binding) : '';
+        const preferred = eligibleScopes.find(
+          (entry) => bindingKey(entry) === preferredKey,
+        );
+        const initial =
+          preferred ??
+          (eligibleScopes.length === 1 ? eligibleScopes[0] : undefined);
+        setScopeKey(initial ? bindingKey(initial) : '');
+        if (preferred && previous) {
+          setBaselineKey(previous.baseline.snapshotKey);
+          setFollowUpKey(previous.followUp.snapshotKey);
+        }
+        setLoad({ status: 'ready', scopes: eligibleScopes });
+      },
+      (failure: unknown) => {
+        if (active)
+          setLoad({
+            status: 'failed',
+            message: projectError(
+              failure,
+              'The saved captures could not be opened. Try again.',
+            ),
+          });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [projectId, previous]);
 
   useLayoutEffect(() => {
-    if (error) alert.current?.focus();
-  }, [error]);
+    if (load.status === 'ready' && document.activeElement === cancel.current)
+      scopeSelect.current?.focus();
+  }, [load.status]);
+
+  useLayoutEffect(() => {
+    if (problem) alert.current?.focus();
+  }, [problem]);
 
   async function compare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -197,7 +211,6 @@ function CapturePicker({
     setError('');
     setBusy(true);
     try {
-      const projectId = saved.project.metadata.id;
       const latest = await readSavedProject(projectId);
       const binding = {
         projectId,
@@ -228,17 +241,21 @@ function CapturePicker({
   return (
     <ProjectDialog title="Compare inventory captures" wide>
       <form className="project-form" onSubmit={(event) => void compare(event)}>
-        {scopes.length === 0 ? (
+        {load.status === 'loading' && (
+          <p role="status">Loading saved captures…</p>
+        )}
+        {load.status === 'ready' && scopes.length === 0 && (
           <p>
             Save at least two inventory captures for the same scope to open a
             comparison.
           </p>
-        ) : (
+        )}
+        {scopes.length > 0 && (
           <>
             <label>
               Inventory scope
               <select
-                data-initial-focus
+                ref={scopeSelect}
                 required
                 disabled={busy}
                 value={scopeKey}
@@ -290,9 +307,9 @@ function CapturePicker({
             </label>
           </>
         )}
-        {error && (
+        {problem && (
           <p ref={alert} tabIndex={-1} role="alert" className="project-error">
-            {error}
+            {problem}
           </p>
         )}
         <div className="project-actions">
@@ -309,12 +326,15 @@ function CapturePicker({
           <button
             className="project-button secondary"
             type="button"
+            ref={cancel}
             data-cancel
-            data-initial-focus={scopes.length === 0 ? '' : undefined}
+            data-initial-focus
             disabled={busy}
             onClick={onCancel}
           >
-            {scopes.length === 0 ? 'Close' : 'Cancel'}
+            {load.status !== 'loading' && scopes.length === 0
+              ? 'Close'
+              : 'Cancel'}
           </button>
         </div>
       </form>

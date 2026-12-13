@@ -648,6 +648,71 @@ test('keeps draft choices when revisiting the same scope and clears them for a d
   expect(await browserProject(page)).toEqual(before);
 });
 
+test('keeps comparison loading inside one modal and discards a cancelled read', async ({
+  page,
+}) => {
+  await openNorthwind(page);
+  await page.evaluate(() => {
+    const released = new Promise<void>((resolve) => {
+      window.addEventListener('release-comparison-read', () => resolve(), {
+        once: true,
+      });
+    });
+    const get = IDBObjectStore.prototype.get;
+    const success = Object.getOwnPropertyDescriptor(
+      IDBRequest.prototype,
+      'onsuccess',
+    )?.set;
+    if (!success) throw new Error('Missing IndexedDB success handler');
+    IDBObjectStore.prototype.get = function (query) {
+      const request = get.call(this, query);
+      if (this.name !== 'projects') return request;
+      IDBObjectStore.prototype.get = get;
+      Object.defineProperty(request, 'onsuccess', {
+        set(listener: (event: Event) => void) {
+          success.call(request, (event: Event) => {
+            void released.then(() => {
+              listener.call(request, event);
+              document.documentElement.dataset.comparisonReadCompleted = 'true';
+            });
+          });
+        },
+      });
+      return request;
+    };
+  });
+
+  const chooser = page.getByRole('button', { name: 'Choose captures' });
+  await chooser.press('Enter');
+  const picker = page.getByRole('dialog', {
+    name: 'Compare inventory captures',
+  });
+  const cancel = picker.getByRole('button', { name: 'Cancel' });
+  await expect(picker.getByRole('status')).toHaveText(
+    'Loading saved captures…',
+  );
+  await expect(cancel).toBeFocused();
+  await page
+    .locator('button')
+    .filter({ hasText: /^Import inventory$/ })
+    .focus();
+  await expect(cancel).toBeFocused();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  await expect(chooser).toBeFocused();
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('release-comparison-read')),
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-comparison-read-completed',
+    'true',
+  );
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(chooser).toBeFocused();
+});
+
 test('compares Northwind captures and keeps the open results and printout pinned', async ({
   page,
   context,
@@ -822,10 +887,21 @@ test('compares Northwind captures and keeps the open results and printout pinned
       name: 'No accepted observation',
     }),
   ).toBeVisible();
+  // A4 content area with 12 mm margins, rounded to CSS pixels.
+  await page.setViewportSize({ width: 703, height: 1032 });
   await page.emulateMedia({ media: 'print' });
   await expect(printButton).toBeHidden();
   await expect(page.locator('.architecture-print')).toBeHidden();
+  await expect(result).toHaveCSS('padding-top', '0px');
+  await expect(result).toHaveCSS('border-top-width', '0px');
+  await expect(page.locator('html')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  );
   await expect(table).toBeVisible();
+  expect(
+    await result.evaluate((element) => element.getBoundingClientRect().height),
+  ).toBeLessThanOrEqual(1032);
   await expect(
     row('training-sandbox').getByRole('cell', {
       name: 'No accepted observation',
@@ -835,6 +911,7 @@ test('compares Northwind captures and keeps the open results and printout pinned
     result.getByText('Saved revision ' + pinned.revision, { exact: true }),
   ).toBeVisible();
   await page.emulateMedia({ media: null });
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await chooser.click();
   await expect(baseline).toHaveValue(northwind.snapshotKey);

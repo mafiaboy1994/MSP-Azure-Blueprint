@@ -1021,10 +1021,44 @@ main:focus-visible {
     display: none;
   }
 
-  .inventory-comparison-result {
+  html:has(.inventory-comparison-result) {
+    background: #fff;
+  }
+
+  .panel.inventory-comparison-result {
+    display: block;
     padding: 0;
     border: 0;
+    border-radius: 0;
     box-shadow: none;
+    background: #fff;
+    color: #000;
+    font-size: 10pt;
+    line-height: 1.35;
+  }
+
+  .inventory-comparison-result > * + * {
+    margin-block-start: 0.6rem;
+  }
+
+  .inventory-comparison-result .inventory-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 0.8rem;
+    padding: 0.45rem 0.6rem;
+    background: #fff;
+  }
+
+  .inventory-comparison-result .inventory-facts dt {
+    font-size: 9pt;
+  }
+
+  .inventory-comparison-result .architecture-table {
+    font-size: 9pt;
+    line-height: 1.3;
+  }
+
+  .inventory-comparison-result .architecture-table :is(th, td) {
+    padding: 0.3rem 0.4rem;
   }
 
   :is(.architecture-print, .customer-report, .inventory-comparison-result)
