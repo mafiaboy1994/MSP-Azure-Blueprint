@@ -14,7 +14,7 @@ export function proposeInventoryScopeBinding(
   summary: InventorySummary,
   topology: CurrentTopology,
   selectedRootId: string,
-  existingBindings: readonly InventoryScopeBinding[] = [],
+  existingBindings: readonly InventoryScopeBinding[],
 ): InventoryScopeBinding {
   const sourceKey = summary.source.key;
   const scopeKey = summary.scope.key;

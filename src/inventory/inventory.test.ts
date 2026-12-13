@@ -1,7 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import northwind from '../../docs/fixtures/northwind-inventory.v1.json' with { type: 'json' };
 import { fictionalProject } from '../assessment/fictional-project';
-import { proposeInventoryScopeBinding } from './inventory-scope';
+import {
+  proposeInventoryScopeBinding,
+  type InventoryScopeBinding,
+} from './inventory-scope';
 import {
   InventoryValidationError,
   readInventorySummary,
@@ -166,6 +169,56 @@ describe('inventory summary validation', () => {
   });
 
   it.each([
+    {
+      key: 'rootName',
+      repeatedKey: '"rootName"',
+      keptValue: northwind.scope.rootName,
+      path: '#/scope/rootName',
+    },
+    {
+      key: 'name',
+      repeatedKey: '"\\u006eame"',
+      keptValue: northwind.items[4]!.name,
+      path: '#/items/4/name',
+    },
+  ])(
+    'rejects a repeated JSON field at $path without exposing its values',
+    async ({ key, repeatedKey, keptValue, path }) => {
+      const discardedValue = 'Northwind draft label';
+      const member = JSON.stringify(key) + ':' + JSON.stringify(keptValue);
+      const raw = JSON.stringify(northwind).replace(
+        member,
+        JSON.stringify(key) +
+          ':' +
+          JSON.stringify(discardedValue) +
+          ', ' +
+          repeatedKey +
+          ' : ' +
+          JSON.stringify(keptValue),
+      );
+      const error: unknown = await readInventorySummary(new Blob([raw])).catch(
+        (failure: unknown) => failure,
+      );
+      expect(error).toBeInstanceOf(InventoryValidationError);
+      expect(error).toMatchObject({ code: 'duplicate-field', path });
+      for (const value of [discardedValue, keptValue]) {
+        expect(String(error)).not.toContain(value);
+        expect(JSON.stringify(error)).not.toContain(value);
+      }
+    },
+  );
+
+  it('allows JSON punctuation and escaped quotes in a display label', async () => {
+    const scope = {
+      ...northwind.scope,
+      rootName: 'Northwind {lab}, [pilot] "name": draft \\ review',
+    };
+    await expect(read({ ...northwind, scope })).resolves.toMatchObject({
+      scope,
+    });
+  });
+
+  it.each([
     ['root', { ...northwind, 'private-test-key': 'private-test-value' }, '#'],
     [
       'scope',
@@ -261,6 +314,21 @@ describe('inventory summary validation', () => {
         },
       ],
     ],
+    [
+      'a cycle reached from a subscription',
+      'cyclic-parent',
+      '#/items/1/parentKey',
+      [
+        { ...northwind.items[4], parentKey: 'existing-workloads' },
+        { ...northwind.items[0], parentKey: 'other-group' },
+        {
+          key: 'other-group',
+          kind: 'managementGroup',
+          name: 'Other group',
+          parentKey: 'existing-workloads',
+        },
+      ],
+    ],
   ])('rejects %s', async (_label, code, path, items) => {
     await expect(read({ ...northwind, items })).rejects.toMatchObject({
       code,
@@ -328,16 +396,21 @@ describe('inventory summary validation', () => {
 
 describe('inventory scope binding', () => {
   it('proposes a binding from the declared keys to an explicitly selected root', async () => {
+    expectTypeOf<
+      Parameters<typeof proposeInventoryScopeBinding>[3]
+    >().toEqualTypeOf<readonly InventoryScopeBinding[]>();
     const summary = await read(northwind);
     const { topology, root, group } = starterTopology();
     const before = structuredClone(topology);
-    expect(proposeInventoryScopeBinding(summary, topology, root.id)).toEqual({
+    expect(
+      proposeInventoryScopeBinding(summary, topology, root.id, []),
+    ).toEqual({
       sourceKey: 'northwind-training-inventory',
       scopeKey: 'northwind-training',
       rootId: root.id,
     });
     expect(
-      proposeInventoryScopeBinding(summary, topology, group.id).rootId,
+      proposeInventoryScopeBinding(summary, topology, group.id, []).rootId,
     ).toBe(group.id);
     expect(topology).toEqual(before);
   });
@@ -348,6 +421,7 @@ describe('inventory scope binding', () => {
       await read(northwind),
       topology,
       root.id,
+      [],
     );
     const later = await read({
       ...northwind,
@@ -367,6 +441,7 @@ describe('inventory scope binding', () => {
       await read(northwind),
       topology,
       root.id,
+      [],
     );
     const otherSource = await read({
       ...northwind,
@@ -397,7 +472,7 @@ describe('inventory scope binding', () => {
     const { topology, subscription } = starterTopology();
     for (const selectedRootId of ['missing-root', subscription.id]) {
       expect(() =>
-        proposeInventoryScopeBinding(summary, topology, selectedRootId),
+        proposeInventoryScopeBinding(summary, topology, selectedRootId, []),
       ).toThrow(
         expect.objectContaining({ code: 'invalid-root', path: '#/scope' }),
       );
@@ -407,7 +482,12 @@ describe('inventory scope binding', () => {
   it('blocks a different, deleted or ambiguously bound root', async () => {
     const summary = await read(northwind);
     const { topology, root, group } = starterTopology();
-    const binding = proposeInventoryScopeBinding(summary, topology, root.id);
+    const binding = proposeInventoryScopeBinding(
+      summary,
+      topology,
+      root.id,
+      [],
+    );
     expect(() =>
       proposeInventoryScopeBinding(summary, topology, group.id, [binding]),
     ).toThrow(

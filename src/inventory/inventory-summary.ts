@@ -34,6 +34,7 @@ const errorMessages = {
   'invalid-schema':
     'The file does not match the v1alpha1 inventory summary schema.',
   'restricted-value': 'This field contains a restricted value or character.',
+  'duplicate-field': 'Each inventory object field may appear only once.',
   'duplicate-item': 'Each inventory item needs a unique key.',
   'invalid-parent':
     'The parent key must refer to a management group in this summary.',
@@ -61,6 +62,86 @@ const maxFileBytes = 1024 * 1024;
 const validator = new Validator(schema as Schema, '2020-12');
 const knownPath =
   /^#(?:\/(?:format|schemaVersion|snapshotKey)|\/scope(?:\/(?:key|rootName))?|\/source(?:\/(?:key|kind|label|capturedAt))?|\/items(?:\/[0-9]{1,3}(?:\/(?:key|kind|name|parentKey))?)?)?$/;
+
+type JsonContainer =
+  | { kind: 'object'; keys: Set<string>; currentKey: string }
+  | { kind: 'array'; index: number };
+
+function duplicateFieldPath(json: string): string | undefined {
+  // JSON.parse has already checked syntax. Walk the original tokens because
+  // duplicate fields no longer exist in the parsed object.
+  const containers: JsonContainer[] = [];
+  const markers = /["{},[\]]/g;
+
+  for (let marker = markers.exec(json); marker; marker = markers.exec(json)) {
+    const container = containers.at(-1);
+
+    switch (marker[0]) {
+      case '{':
+        containers.push({ kind: 'object', keys: new Set(), currentKey: '' });
+        break;
+      case '[':
+        containers.push({ kind: 'array', index: 0 });
+        break;
+      case '}':
+      case ']':
+        containers.pop();
+        break;
+      case ',':
+        if (container?.kind === 'array') {
+          container.index += 1;
+        }
+        break;
+      case '"': {
+        let end = markers.lastIndex;
+        while (end < json.length && json[end] !== '"') {
+          end += json[end] === '\\' ? 2 : 1;
+        }
+        markers.lastIndex = end + 1;
+
+        if (container?.kind !== 'object') {
+          break;
+        }
+        let next = end + 1;
+        while (/\s/.test(json[next] ?? '')) {
+          next += 1;
+        }
+        if (json[next] !== ':') {
+          break;
+        }
+
+        const key = JSON.parse(json.slice(marker.index, end + 1)) as string;
+        if (container.keys.has(key)) {
+          // Only schema fields up to the item-object level can be reported.
+          if (containers.length > 3) {
+            return '#';
+          }
+          const segments = containers
+            .slice(0, -1)
+            .map((parent) =>
+              parent.kind === 'array'
+                ? String(parent.index)
+                : parent.currentKey,
+            );
+          segments.push(key);
+          const path =
+            '#/' +
+            segments
+              .map((segment) =>
+                segment.replaceAll('~', '~0').replaceAll('/', '~1'),
+              )
+              .join('/');
+          return knownPath.test(path) ? path : '#';
+        }
+        container.keys.add(key);
+        container.currentKey = key;
+        break;
+      }
+    }
+  }
+
+  return undefined;
+}
 
 const restrictedPatterns = [
   /[\p{Cc}\p{Cf}]/u,
@@ -126,14 +207,14 @@ function checkRelationships(items: readonly InventorySummaryItem[]): void {
   });
 
   const checked = new Set<string>();
-  items.forEach((item, index) => {
+  items.forEach((item) => {
     const chain = new Set<string>();
     let ancestor: InventorySummaryItem | undefined = item;
     while (ancestor && !checked.has(ancestor.key)) {
       if (chain.has(ancestor.key)) {
         throw new InventoryValidationError(
           'cyclic-parent',
-          '#/items/' + index + '/parentKey',
+          '#/items/' + items.indexOf(ancestor) + '/parentKey',
         );
       }
       chain.add(ancestor.key);
@@ -161,9 +242,11 @@ export async function readInventorySummary(
     throw new InventoryValidationError('file-too-large', '#');
   }
 
+  let json: string;
   let input: unknown;
   try {
-    input = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    input = JSON.parse(json);
   } catch {
     throw new InventoryValidationError('invalid-json', '#');
   }
@@ -176,6 +259,11 @@ export async function readInventorySummary(
       .reverse()
       .find((location) => knownPath.test(location));
     throw new InventoryValidationError('invalid-schema', path ?? '#');
+  }
+
+  const duplicatePath = duplicateFieldPath(json);
+  if (duplicatePath !== undefined) {
+    throw new InventoryValidationError('duplicate-field', duplicatePath);
   }
 
   const summary = input as InventorySummary;
