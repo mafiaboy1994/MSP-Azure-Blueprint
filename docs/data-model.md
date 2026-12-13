@@ -327,7 +327,7 @@ An action can implement a change or gather evidence. Findings and actions have a
   "remediation": { "actions": [] },
   "inventoryEvidence": [],
   "provenance": {
-    "applicationVersion": "0.1.0-alpha.2",
+    "applicationVersion": "0.1.0-alpha.3",
     "schemaVersion": "v1alpha7",
     "catalogueVersion": "1.0.0",
     "rulesetVersion": null
