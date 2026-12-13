@@ -292,8 +292,9 @@ Outcome: an assessor can review a small inventory summary against the current st
 
 - The Northwind rehearsal shows an agreeing match, an ambiguous match, a parent conflict, and an unmatched observation. The assessor can explain each outcome and choose which evidence to save.
 - Saving accepted evidence preserves authored assessment answers, topology, and target decisions. Reimporting the same summary creates no duplicate evidence.
-- Invalid or cross-scope input, cancellation, and failed saves leave the stored project revision intact.
-- Export and reimport preserve evidence provenance. Existing v0.1 project files remain readable with explicit migration tests if the project schema changes.
+- Stable source and scope aliases preserve the selected root when display labels change. A different or deleted bound root is rejected before matching.
+- Inventory files containing a copied provider path, a GUID-shaped ID, a URL, or a credential pattern in an allowed text field are rejected before preview. Rejection, cancellation, and failed saves leave the stored project revision intact.
+- Export and reimport preserve the binding, confirmed component links, and evidence provenance. Existing v0.1 project files remain readable with explicit migration tests if the project schema changes.
 
 ## Deferred work packages
 

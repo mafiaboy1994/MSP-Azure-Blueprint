@@ -7,6 +7,7 @@
     "rootName": "Northwind tenant root"
   },
   "source": {
+    "key": "northwind-training-inventory",
     "kind": "fictional",
     "label": "Northwind Cycle Works training inventory",
     "capturedAt": "2026-12-12T10:00:00Z"
