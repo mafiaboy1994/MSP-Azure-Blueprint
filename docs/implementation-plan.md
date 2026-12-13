@@ -24,7 +24,7 @@ Use the recorded action's findings and the union of its requirement references a
 
 ## Dependencies and status
 
-Use the saved remediation \x60dependencyIds\x60 graph. Order selected actions so every selected dependency precedes its dependants, including blocked actions. When several actions have no remaining selected dependencies to order, take the one with the lowest action ID. Treat an invalid graph as an invalid source project.
+Use the saved remediation `dependencyIds` graph. Order selected actions so every selected dependency precedes its dependants, including blocked actions. When several actions have no remaining selected dependencies to order, take the one with the lowest action ID. Treat an invalid graph as an invalid source project.
 
 | Plan status | Rule |
 | --- | --- |
@@ -32,9 +32,9 @@ Use the saved remediation \x60dependencyIds\x60 graph. Order selected actions so
 | **Blocked** | The action is blocked or deferred, a required owner or acceptance criterion is missing, the implementation decision is missing, fails the status or scope check, or conflicts with a linked finding's decision, or a structured dependency is unavailable. |
 | **Included** | The action has the required information and any unfinished structured dependencies appear earlier as included actions. This marks its place in the handover sequence. |
 
-A completed dependency counts even when it is outside the selection. An unfinished dependency outside the selection blocks the dependant and remains visible by title, reference, and saved status. A selected blocked dependency also blocks the dependant. Propagate these blockers through \x60dependencyIds\x60. Keep the source action status distinct from the plan status.
+A completed dependency counts even when it is outside the selection. An unfinished dependency outside the selection blocks the dependant and remains visible by title, reference, and saved status. A selected blocked dependency also blocks the dependant. Propagate these blockers through `dependencyIds`. Keep the source action status distinct from the plan status.
 
-Render the action's free-text \x60prerequisites\x60 field as **Delivery checks** for the engineer. This text carries no dependency edges and has no effect on blocker propagation or action order. An **Included** action can still have delivery checks to complete.
+Render the action's free-text `prerequisites` field as **Delivery checks** for the engineer. This text carries no dependency edges and has no effect on blocker propagation or action order. An **Included** action can still have delivery checks to complete.
 
 Show **Draft scaffold candidate** only for an included implementation action explicitly selected as `createManagementGroup` with these recorded facts:
 
