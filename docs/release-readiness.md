@@ -21,7 +21,7 @@ The release candidate is a private preview of a browser-based Azure landing-zone
 | FR-013 and FR-014 · Reporting and exports | Report and CSVs share a project revision. Tests cover printable output, formula-like CSV values, JSON reimport and lineage. |
 | FR-015 and FR-016 · Starters and traceability | Starters use fictional data and new IDs. Guidance and rule results expose reviewed source links. |
 | NFR-001, NFR-002 and NFR-008 · Local-first, hosting and privacy | The brownfield rehearsal works offline after the shell loads. The production build uses relative assets, fragment routes and a Content Security Policy. |
-| NFR-003 and NFR-004 · Accessibility and performance | Automated accessibility and reflow checks, keyboard interaction and a 240-component hierarchy are covered. The spoken screen-reader check is pending. |
+| NFR-003 and NFR-004 · Accessibility and performance | Automated accessibility and reflow checks, keyboard interaction and a 240-component hierarchy are covered. See the [release gates](#public-release-gates) for the manual screen-reader result. |
 | NFR-005 to NFR-007 · Resilience, explainability and portability | Rejected writes retain the last saved revision. Priorities, classifications and provenance are visible. Imports validate and migrate the versioned project. |
 
 [Functional specification](functional-specification.md) · [Testing strategy](testing-strategy.md) · [Security and privacy](security.md)
@@ -64,13 +64,13 @@ GitHub Pages publishing requires an owner-approved destination and publishing so
 | Direct requirements on findings | Requirements trace through the linked target decision or remediation action. A separate finding-to-requirement field is deferred. |
 | Decision export formats | CSV is the preview format. A separate Markdown register is deferred. |
 | Rule coverage | Ruleset `1.0.0` covers the implemented starter catalogue. Additional candidate and configurable engagement-policy rules remain future work. |
-| Browser support | Playwright engine coverage is documented. Device-specific Safari, native browser zoom, spoken screen-reader and spreadsheet-application checks are pending. |
+| Browser support | Playwright engine coverage is documented. Device-specific Safari, native browser zoom and spreadsheet-application checks are pending. |
 | Portable schema | The preview writes `v1alpha6` and reads earlier supported versions. Stable-schema guarantees belong to a later release. |
 
 ## Public-release gates
 
 - Obtain an independent functional and code review of the final candidate, including a first-use rehearsal and manual accessibility inspection.
-- Before merging WP10, use a screen reader to verify the Findings action names, focus after saving a finding, and the save announcement. Record the outcome on the pull request.
+- **Pre-merge screen-reader check passed.** In the fictional Northwind project at `7a1a1b4`, Windows Narrator read the Azure billing and tenant and Identity and access management candidate buttons as distinct actions. After saving, focus moved to the new finding’s **Edit** button. Narrator announced that button and “Analysis saved” without another keypress. [Recorded Narrator check](https://github.com/mafiaboy1994/MSP-Azure-Blueprint/pull/1#issuecomment-7665478080)
 - Confirm the public product and repository name, rights and provenance, Git history exposure, and approval to publish.
 - Confirm a working private vulnerability reporting channel for the intended public repository.
 - Review the checks for the final commit and verify the approved Pages destination during publication.
