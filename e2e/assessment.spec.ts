@@ -182,7 +182,7 @@ test('opens migrated WP02 records in place and imports the same file as a copy',
     name: legacy.metadata.name,
   });
   await expect(
-    migratedReport.getByText('0.1.0-alpha.2', { exact: true }),
+    migratedReport.getByText('0.1.0-alpha.3', { exact: true }),
   ).toBeVisible();
   await expect(
     migratedReport.getByText('0.1.0-alpha.1', { exact: true }),

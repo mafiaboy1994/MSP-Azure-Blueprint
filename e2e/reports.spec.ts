@@ -57,7 +57,7 @@ test('prints a customer report with provenance and the selected architecture for
   ).toBeVisible();
   await expect(report.getByText('v1alpha7', { exact: true })).toBeVisible();
   await expect(
-    report.getByText('0.1.0-alpha.2', { exact: true }),
+    report.getByText('0.1.0-alpha.3', { exact: true }),
   ).toBeVisible();
   const architecture = report.getByRole('region', {
     name: 'Landing-zone architecture',
@@ -180,7 +180,7 @@ test('downloads the saved project and consistent decision and remediation export
   expect(decisions.name).toBe('northwind-cycle-works-decisions.csv');
   for (const { contents } of [backlog, decisions]) {
     expect(contents).toContain(
-      '"Northwind Cycle Works","4","0.1.0-alpha.2","v1alpha7","1.0.0","1.0.0","2026-12-24","' +
+      '"Northwind Cycle Works","4","0.1.0-alpha.3","v1alpha7","1.0.0","1.0.0","2026-12-24","' +
         generated +
         '"',
     );
@@ -192,7 +192,7 @@ test('downloads the saved project and consistent decision and remediation export
   const json = await downloadFile(page, 'Download project JSON');
   expect(JSON.parse(json.contents)).toMatchObject({
     schemaVersion: 'v1alpha7',
-    provenance: { applicationVersion: '0.1.0-alpha.2' },
+    provenance: { applicationVersion: '0.1.0-alpha.3' },
     analysis: { evaluatedOn: '2026-12-24', findings: [{ severity: 'high' }] },
     remediation: { actions: [{ notes: '=1+1' }] },
   });
