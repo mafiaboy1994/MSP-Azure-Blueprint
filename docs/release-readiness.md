@@ -1,6 +1,6 @@
 # v0.1.0-alpha.1 release readiness
 
-The release candidate is a private preview of a browser-based Azure landing-zone assessment and planning tool. The WP10 review started from commit `1853ea3`, which contains WP08 and WP09. Review date 13 December 2026.
+The release candidate is a private preview of a browser-based Azure landing-zone assessment and planning tool. The WP10 candidate is tracked in the release repository. Review date 13 December 2026. [WP10 pull request](https://github.com/mafiaboy1994/MSP-Azure-Blueprint/pull/1)
 
 ## Preview notes
 
@@ -21,7 +21,7 @@ The release candidate is a private preview of a browser-based Azure landing-zone
 | FR-013 and FR-014 · Reporting and exports | Report and CSVs share a project revision. Tests cover printable output, formula-like CSV values, JSON reimport and lineage. |
 | FR-015 and FR-016 · Starters and traceability | Starters use fictional data and new IDs. Guidance and rule results expose reviewed source links. |
 | NFR-001, NFR-002 and NFR-008 · Local-first, hosting and privacy | The brownfield rehearsal works offline after the shell loads. The production build uses relative assets, fragment routes and a Content Security Policy. |
-| NFR-003 and NFR-004 · Accessibility and performance | Automated accessibility and reflow checks, keyboard interaction and a 240-component hierarchy are covered. Independent assistive-technology review is pending. |
+| NFR-003 and NFR-004 · Accessibility and performance | Automated accessibility and reflow checks, keyboard interaction and a 240-component hierarchy are covered. The spoken screen-reader check is pending. |
 | NFR-005 to NFR-007 · Resilience, explainability and portability | Rejected writes retain the last saved revision. Priorities, classifications and provenance are visible. Imports validate and migrate the versioned project. |
 
 [Functional specification](functional-specification.md) · [Testing strategy](testing-strategy.md) · [Security and privacy](security.md)
@@ -34,13 +34,13 @@ The management-group rule still matches Microsoft's published six-level limit be
 
 The existing MIT project licence is included in the static build. `THIRD-PARTY-NOTICES.md` contains generated notices for the bundled packages, the Vite module-preload runtime notice, and the upstream cfworker licence missing from the npm package. [Project licence](../LICENSE) · [Vite licence output](https://vite.dev/config/build-options.html#build-license) · [cfworker licence at the published package revision](https://github.com/cfworker/cfworker/blob/3c661d813ada092c83a8df278e1c07132fd91e95/LICENSE.md)
 
-The review checked the tracked examples and found only fictional project data. A signature scan of 233 unique Git blobs reachable from local refs found no matches for the private-key, token and storage-signature patterns checked. No tracked paths matched the sensitive file-name and extension patterns checked. Two Git author or committer email identities use addresses outside GitHub's noreply domain. The repository owner needs to review those identities before making the history public.
+The review checked the tracked examples and found only fictional project data. A signature scan of 233 unique Git blobs reachable from local refs found no matches for the private-key, token and storage-signature patterns checked. No tracked paths matched the sensitive file-name and extension patterns checked. The cleaned history used to seed the release repository's `main` and `dev` branches was separately verified across 13 commits and 328 reachable Git objects. That review found only GitHub noreply author and committer addresses, and the prior personal address was absent from the reachable objects.
 
 ## Deployment rehearsal
 
-The candidate passed a clean install, production build, 75 unit tests, and 41 browser tests. The expanded Northwind rehearsal ran offline after the application loaded in Chromium, Firefox, and WebKit. It covered the engagement, assessment, target, changes, findings, remediation and report, then downloaded both CSVs and reimported the project JSON. The dependency audit reported zero advisories. Quality also passed on the pushed WP08 and WP09 base commit. [GitHub Quality run for `1853ea3`](https://github.com/mafiaboy1994/MSP-Azure-Blueprint-Public/actions/runs/49059837288)
+The reviewed snapshot at `2d33906` passed a clean install, production build, 75 unit tests, and 41 browser tests. The expanded Northwind rehearsal ran offline after the application loaded in Chromium, Firefox, and WebKit. It covered the engagement, assessment, target, changes, findings, remediation and report, then downloaded both CSVs and reimported the project JSON. The dependency audit reported zero advisories. [Quality run for the reviewed snapshot](https://github.com/mafiaboy1994/MSP-Azure-Blueprint/actions/runs/49062064950) · [Current WP10 checks](https://github.com/mafiaboy1994/MSP-Azure-Blueprint/pull/1/checks)
 
-A plain local static host served the new build at the site root and at `/MSP-Azure-Blueprint-Public/`. The rehearsal verified the licence files and a saved report route refresh. Both tagged A4 report formats were rendered and visually inspected. The printed readiness checks now name the design area and affected records.
+The deployment rehearsal verified the static build at the site root and a repository subpath, including the licence files and a saved report route refresh. The first-use review used the release repository's `/MSP-Azure-Blueprint/` subpath and walked through a fictional project, linked finding and action, report exports and JSON reimport. Both tagged A4 report formats were rendered and visually inspected. The printed readiness checks now name the design area and affected records.
 
 Build the candidate from the lockfile with Node.js 24. Use the output directory as the web root or place it under the repository path on a plain static server. Verify the entry point, assets, licence files, a project route refresh and a report export. Keep the release candidate and its known limitations together during approval.
 
@@ -64,12 +64,13 @@ GitHub Pages publishing requires an owner-approved destination and publishing so
 | Direct requirements on findings | Requirements trace through the linked target decision or remediation action. A separate finding-to-requirement field is deferred. |
 | Decision export formats | CSV is the preview format. A separate Markdown register is deferred. |
 | Rule coverage | Ruleset `1.0.0` covers the implemented starter catalogue. Additional candidate and configurable engagement-policy rules remain future work. |
-| Browser support | Playwright engine coverage is documented. Device-specific Safari, manual assistive-technology and spreadsheet-application reviews are pending. |
+| Browser support | Playwright engine coverage is documented. Device-specific Safari, native browser zoom, spoken screen-reader and spreadsheet-application checks are pending. |
 | Portable schema | The preview writes `v1alpha6` and reads earlier supported versions. Stable-schema guarantees belong to a later release. |
 
 ## Public-release gates
 
 - Obtain an independent functional and code review of the final candidate, including a first-use rehearsal and manual accessibility inspection.
+- Before merging WP10, use a screen reader to verify the Findings action names, focus after saving a finding, and the save announcement. Record the outcome on the pull request.
 - Confirm the public product and repository name, rights and provenance, Git history exposure, and approval to publish.
 - Confirm a working private vulnerability reporting channel for the intended public repository.
 - Review the checks for the final commit and verify the approved Pages destination during publication.

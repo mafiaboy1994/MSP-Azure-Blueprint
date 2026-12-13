@@ -13,6 +13,83 @@ async function openFindings(page: Page) {
   await page.getByRole('button', { name: 'Findings', exact: true }).click();
 }
 
+test('names similar finding actions and moves keyboard focus to a newly saved finding', async ({
+  page,
+}) => {
+  await openFindings(page);
+  const candidates = page.getByRole('region', { name: 'Candidate results' });
+  const billing = candidates.getByRole('button', {
+    name: /^Create finding from Complete current-state coverage · Azure billing and tenant · /,
+  });
+  const identity = candidates.getByRole('button', {
+    name: /^Create finding from Complete current-state coverage · Identity and access management · /,
+  });
+  const dialog = page.getByRole('dialog', { name: 'Create finding' });
+  const title = dialog.getByRole('textbox', { name: 'Finding title' });
+  const save = dialog.getByRole('button', { name: 'Save finding' });
+
+  await expect(identity).toBeVisible();
+  await billing.press('Enter');
+  await expect(title).toBeFocused();
+  await title.press('Escape');
+  await expect(billing).toBeFocused();
+
+  await billing.press('Enter');
+  await title.fill('Confirm fictional billing evidence');
+  await save.press('Enter');
+  await expect(
+    page.getByRole('button', {
+      name: 'Edit finding Confirm fictional billing evidence',
+    }),
+  ).toBeFocused();
+
+  const disposition = page.getByRole('combobox', {
+    name: 'Filter by disposition',
+  });
+  await disposition.selectOption('accepted');
+  await identity.press('Enter');
+  await title.fill('Confirm fictional identity evidence');
+  await save.press('Enter');
+  await expect(disposition).toHaveValue('all');
+  await expect(
+    page.getByRole('button', {
+      name: 'Edit finding Confirm fictional identity evidence',
+    }),
+  ).toBeFocused();
+});
+
+test('distinguishes candidate actions when authored gaps share a title', async ({
+  page,
+}) => {
+  await openFindings(page);
+  await page.getByRole('button', { name: 'Gaps', exact: true }).click();
+  for (const rationale of [
+    'Review fictional evidence.',
+    'Confirm fictional scope.',
+  ]) {
+    await page.getByRole('button', { name: 'Add manual gap' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add manual gap' });
+    await dialog
+      .getByRole('textbox', { name: 'Gap title' })
+      .fill('Fictional gap');
+    await dialog
+      .getByRole('textbox', { name: 'Assessor rationale' })
+      .fill(rationale);
+    await dialog.getByRole('button', { name: 'Save manual gap' }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  await page.getByRole('button', { name: 'Findings', exact: true }).click();
+  const actions = page.getByRole('button', {
+    name: /^Create finding \(candidate [0-9]+\) from Fictional gap$/,
+  });
+  await expect(actions).toHaveCount(2);
+  const names = await actions.evaluateAll((buttons) =>
+    buttons.map((button) => button.getAttribute('aria-label')),
+  );
+  expect(new Set(names).size).toBe(2);
+});
+
 test('triages a gap with evidence and retains the finding when the comparison is removed', async ({
   page,
 }) => {
