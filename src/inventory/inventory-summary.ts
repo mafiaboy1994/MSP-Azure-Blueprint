@@ -68,7 +68,7 @@ const restrictedPatterns = [
   /\b(?:tenants|subscriptions|managementgroups|resourcegroups|providers)[/\\]/i,
   /\b(?:[a-z][a-z0-9+.-]*:\/\/|(?:https?|ftps?|file|blob|data|javascript|mailto|tel|wss?):\S)/i,
   /\bbearer\s+\S/i,
-  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/i,
+  /-----BEGIN (?:[A-Z]+ )*(?:PRIVATE KEY|CERTIFICATE)-----/i,
   /\b(?:client[-_ ]?secret|account[-_ ]?key|shared[-_ ]?access[-_ ]?(?:key|signature)|(?:access|refresh|id|sas)[-_ ]?token|api[-_ ]?key|secret|password|token|sig)["']?\s*[:=]\s*\S/i,
   /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/,
 ];

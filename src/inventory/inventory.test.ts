@@ -155,6 +155,7 @@ describe('inventory summary validation', () => {
     '2026-02-30T10:00:00Z',
     '2026-12-12T10:00:00+01:00',
     '2026-12-12T25:00:00Z',
+    '2026-12-12T23:59:60Z',
   ])('rejects an invalid or non-UTC capture timestamp', async (capturedAt) => {
     await expect(
       read({ ...northwind, source: { ...northwind.source, capturedAt } }),
@@ -277,6 +278,7 @@ describe('inventory summary validation', () => {
     ['normalised URL', 'Runbook ｈｔｔｐｓ：／／northwind.example'],
     ['bearer pattern', 'Simulated Bearer example-placeholder'],
     ['private key marker', 'Simulated -----BEGIN RSA PRIVATE KEY-----'],
+    ['certificate marker', 'Simulated -----BEGIN CERTIFICATE-----'],
     ['secret assignment', 'Simulated ClientSecret = example-placeholder'],
     ['SAS signature assignment', 'Simulated sig=example-placeholder'],
     ['control character', 'Training\u0000name'],
