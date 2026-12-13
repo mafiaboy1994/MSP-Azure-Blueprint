@@ -42,7 +42,7 @@ export function PrivacyPage() {
             details out of public issues.
           </p>
           <a
-            href="https://github.com/mafiaboy1994/MSP-Azure-Blueprint-Public/security"
+            href="https://github.com/mafiaboy1994/MSP-Azure-Blueprint/security"
             rel="noreferrer"
           >
             Repository security information
