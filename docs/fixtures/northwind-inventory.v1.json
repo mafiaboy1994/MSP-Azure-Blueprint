@@ -1,0 +1,47 @@
+{
+  "format": "msp-azure-blueprint.inventory-summary",
+  "schemaVersion": "v1alpha1",
+  "snapshotKey": "northwind-inventory-2026-12-12",
+  "scope": {
+    "key": "northwind-training",
+    "rootName": "Northwind tenant root"
+  },
+  "source": {
+    "key": "northwind-training-inventory",
+    "kind": "fictional",
+    "label": "Northwind Cycle Works training inventory",
+    "capturedAt": "2026-12-12T10:00:00Z"
+  },
+  "items": [
+    {
+      "key": "existing-workloads",
+      "kind": "managementGroup",
+      "name": "Existing workloads",
+      "parentKey": null
+    },
+    {
+      "key": "shared-orders-and-test",
+      "kind": "subscription",
+      "name": "Shared orders and test",
+      "parentKey": "existing-workloads"
+    },
+    {
+      "key": "shared-services-a",
+      "kind": "subscription",
+      "name": "Shared services",
+      "parentKey": "existing-workloads"
+    },
+    {
+      "key": "shared-services-b",
+      "kind": "subscription",
+      "name": "Shared services",
+      "parentKey": null
+    },
+    {
+      "key": "training-sandbox",
+      "kind": "subscription",
+      "name": "Training sandbox",
+      "parentKey": "existing-workloads"
+    }
+  ]
+}
