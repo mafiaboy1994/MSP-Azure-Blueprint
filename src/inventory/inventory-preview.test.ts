@@ -159,6 +159,44 @@ describe('inventory preview', () => {
     expect(observation.placement.status).toBe('unresolved');
   });
 
+  it('shows the recorded parents of both same-name Shared services candidates', async () => {
+    const { topology, root, group, shared } = rehearsal();
+    const sharedAtRoot = { ...shared, id: crypto.randomUUID() };
+    const preview = buildInventoryPreview(
+      await read(),
+      placeComponent(topology, sharedAtRoot, root.id),
+      context(root.id),
+    );
+
+    for (const key of ['shared-services-a', 'shared-services-b']) {
+      const { match, placement } = row(preview, key);
+      expect(match.status).toBe('ambiguous');
+      if (match.status !== 'ambiguous')
+        throw new Error('Expected ambiguous candidates.');
+      expect(match.candidates).toHaveLength(2);
+      expect(match.candidates).toEqual(
+        expect.arrayContaining([
+          {
+            id: shared.id,
+            kind: shared.kind,
+            name: shared.name,
+            currentParent: { id: group.id, kind: group.kind, name: group.name },
+          },
+          {
+            id: sharedAtRoot.id,
+            kind: sharedAtRoot.kind,
+            name: sharedAtRoot.name,
+            currentParent: { id: root.id, kind: root.kind, name: root.name },
+          },
+        ]),
+      );
+      expect(placement).toMatchObject({
+        status: 'unresolved',
+        currentParent: null,
+      });
+    }
+  });
+
   it('limits exact kind and name matching to descendants of the bound group', async () => {
     const { topology, group, orders } = rehearsal();
     const inScope = { ...orders, id: crypto.randomUUID() };
@@ -220,6 +258,93 @@ describe('inventory preview', () => {
       });
     },
   );
+
+  it.each([
+    'component',
+    'recorded parent',
+    'matched inventory parent',
+  ] as const)(
+    'keeps both parent references when the %s is unconfirmed',
+    async (unconfirmedPart) => {
+      const { topology, root, group, orders } = rehearsal();
+      const unconfirmed = {
+        component: orders,
+        'recorded parent': root,
+        'matched inventory parent': group,
+      }[unconfirmedPart];
+      const updated: CurrentTopology = {
+        ...topology,
+        nodes: topology.nodes.map((node) =>
+          node.id === unconfirmed.id
+            ? { ...node, observation: 'unknown' }
+            : node,
+        ),
+      };
+      const preview = buildInventoryPreview(
+        await read(),
+        updated,
+        context(root.id),
+      );
+
+      expect(row(preview, 'shared-orders-and-test')).toMatchObject({
+        match: { status: 'suggested', component: { id: orders.id } },
+        placement: {
+          status: 'unresolved',
+          inventoryParent: {
+            itemKey: 'existing-workloads',
+            name: group.name,
+            matchedCurrentId: group.id,
+          },
+          currentParent: { id: root.id, name: root.name },
+        },
+      });
+    },
+  );
+
+  it('leaves matching parent IDs unresolved while their placement is unconfirmed', async () => {
+    const { topology, root, group, orders } = rehearsal();
+    const updated = placeComponent(
+      topology,
+      { ...orders, observation: 'unknown' as const },
+      group.id,
+    );
+    const preview = buildInventoryPreview(
+      await read(),
+      updated,
+      context(root.id),
+    );
+
+    expect(row(preview, 'shared-orders-and-test').placement).toMatchObject({
+      status: 'unresolved',
+      inventoryParent: { matchedCurrentId: group.id },
+      currentParent: { id: group.id, name: group.name },
+    });
+  });
+
+  it('keeps comparisons against an unconfirmed bound root unresolved', async () => {
+    const { topology, root, group, shared } = rehearsal();
+    const updated: CurrentTopology = {
+      ...topology,
+      nodes: topology.nodes.map((node) =>
+        node.id === root.id ? { ...node, observation: 'unknown' } : node,
+      ),
+    };
+    const link = confirmedLink(root.id, 'shared-services-b', shared.id);
+    const preview = buildInventoryPreview(
+      await read(),
+      updated,
+      context(root.id, [link]),
+    );
+
+    expect(row(preview, 'shared-services-b')).toMatchObject({
+      match: { status: 'confirmed', component: { id: shared.id } },
+      placement: {
+        status: 'unresolved',
+        inventoryParent: { itemKey: null, matchedCurrentId: root.id },
+        currentParent: { id: group.id, name: group.name },
+      },
+    });
+  });
 
   it('compares parent IDs when both placements have the same label', async () => {
     const { topology, root, group, orders } = rehearsal();

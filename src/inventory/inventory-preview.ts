@@ -2,7 +2,7 @@ import type {
   CurrentComponent,
   CurrentTopology,
 } from '../architecture/architecture';
-import { hierarchyRows } from '../architecture/projection';
+import { hierarchyRows, type TreeRow } from '../architecture/projection';
 import {
   proposeInventoryScopeBinding,
   type InventoryScopeBinding,
@@ -27,6 +27,10 @@ type ComponentReference = Readonly<
   Pick<CurrentComponent, 'id' | 'kind' | 'name'>
 >;
 
+type InventoryCandidate = ComponentReference & {
+  readonly currentParent: ComponentReference | null;
+};
+
 export type InventoryMatch =
   | {
       readonly status: 'confirmed' | 'suggested';
@@ -34,7 +38,7 @@ export type InventoryMatch =
     }
   | {
       readonly status: 'ambiguous';
-      readonly candidates: readonly ComponentReference[];
+      readonly candidates: readonly InventoryCandidate[];
       readonly conflictingItemKeys: readonly string[];
     }
   | { readonly status: 'unmatched' }
@@ -78,7 +82,7 @@ function componentReference({
 type MatchOptions =
   | {
       method: 'confirmed' | 'exact-name';
-      candidates: readonly ComponentReference[];
+      candidates: readonly TreeRow<CurrentComponent>[];
     }
   | { method: 'stale-link'; previousCurrentIds: readonly string[] };
 
@@ -109,23 +113,26 @@ function resolveMatch(
   if (!candidate) return { status: 'unmatched' };
 
   const conflicts = new Set<string>();
-  for (const { id } of candidates) {
-    for (const key of confirmedClaims.get(id) ?? []) conflicts.add(key);
+  for (const { node } of candidates) {
+    for (const key of confirmedClaims.get(node.id) ?? []) conflicts.add(key);
     if (options.method === 'exact-name') {
-      for (const key of nameClaims.get(id) ?? []) conflicts.add(key);
+      for (const key of nameClaims.get(node.id) ?? []) conflicts.add(key);
     }
   }
   conflicts.delete(itemKey);
   if (candidates.length > 1 || conflicts.size > 0) {
     return {
       status: 'ambiguous',
-      candidates,
+      candidates: candidates.map(({ node, parent }) => ({
+        ...componentReference(node),
+        currentParent: parent ? componentReference(parent) : null,
+      })),
       conflictingItemKeys: [...conflicts].sort(),
     };
   }
   return {
     status: options.method === 'confirmed' ? 'confirmed' : 'suggested',
-    component: candidate,
+    component: componentReference(candidate.node),
   };
 }
 
@@ -149,16 +156,11 @@ export function buildInventoryPreview(
     context.existingBindings,
   );
   const { rootId } = binding;
-  const scopeRoot = componentReference(
-    topology.nodes.find((node) => node.id === rootId)!,
-  );
+  const root = topology.nodes.find((node) => node.id === rootId)!;
   const scopedRows = hierarchyRows(topology).filter((row) =>
     row.ancestors.includes(rootId),
   );
   const rowsById = new Map(scopedRows.map((row) => [row.node.id, row]));
-  const currentComponents = scopedRows.map((row) =>
-    componentReference(row.node),
-  );
 
   const confirmedByItem = new Map<string, ConfirmedInventoryLink[]>();
   const confirmedClaims = new Map<string, Set<string>>();
@@ -183,9 +185,8 @@ export function buildInventoryPreview(
     const previous = confirmedByItem.get(item.key);
     if (previous) {
       const currentIds = new Set(previous.map((link) => link.currentId));
-      const candidates = currentComponents.filter(
-        (component) =>
-          currentIds.has(component.id) && component.kind === item.kind,
+      const candidates = scopedRows.filter(
+        ({ node }) => currentIds.has(node.id) && node.kind === item.kind,
       );
       optionsByItem.set(
         item.key,
@@ -197,12 +198,11 @@ export function buildInventoryPreview(
       continue;
     }
 
-    const candidates = currentComponents.filter(
-      (component) =>
-        component.kind === item.kind && component.name === item.name,
+    const candidates = scopedRows.filter(
+      ({ node }) => node.kind === item.kind && node.name === item.name,
     );
     optionsByItem.set(item.key, { method: 'exact-name', candidates });
-    for (const { id } of candidates) addClaim(nameClaims, id, item.key);
+    for (const { node } of candidates) addClaim(nameClaims, node.id, item.key);
   }
 
   const matches = new Map(
@@ -215,28 +215,38 @@ export function buildInventoryPreview(
   const items = summary.items.map((item) => {
     const match = matches.get(item.key)!;
     const component = matchedComponent(match);
-    const parent = component && rowsById.get(component.id)?.parent;
-    const currentParent = parent ? componentReference(parent) : null;
+    const currentRow = component && rowsById.get(component.id);
+    const recordedParent = currentRow?.parent;
     const parentKey = item.parentKey;
-    const inventoryParent =
+    const parentMatch =
       parentKey === null
-        ? {
-            itemKey: null,
-            name: summary.scope.rootName,
-            matchedCurrentId: rootId,
-          }
-        : {
-            itemKey: parentKey,
-            name: itemsByKey.get(parentKey)!.name,
-            matchedCurrentId:
-              matchedComponent(matches.get(parentKey)!)?.id ?? null,
-          };
+        ? undefined
+        : matchedComponent(matches.get(parentKey)!);
+    const matchedParent =
+      parentKey === null
+        ? root
+        : parentMatch && rowsById.get(parentMatch.id)?.node;
+    const inventoryParent = {
+      itemKey: parentKey,
+      name:
+        parentKey === null
+          ? summary.scope.rootName
+          : itemsByKey.get(parentKey)!.name,
+      matchedCurrentId: matchedParent?.id ?? null,
+    };
     const status =
-      !currentParent || inventoryParent.matchedCurrentId === null
+      !recordedParent ||
+      !matchedParent ||
+      currentRow?.node.observation === 'unknown' ||
+      recordedParent.observation === 'unknown' ||
+      matchedParent.observation === 'unknown'
         ? 'unresolved'
-        : currentParent.id === inventoryParent.matchedCurrentId
+        : recordedParent.id === matchedParent.id
           ? 'same'
           : 'different';
+    const currentParent = recordedParent
+      ? componentReference(recordedParent)
+      : null;
 
     return {
       item: { ...item },
@@ -247,7 +257,7 @@ export function buildInventoryPreview(
 
   return {
     binding,
-    scopeRoot,
+    scopeRoot: componentReference(root),
     provenance: {
       schemaVersion: summary.schemaVersion,
       snapshotKey: summary.snapshotKey,
