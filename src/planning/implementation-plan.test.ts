@@ -242,19 +242,51 @@ describe('implementation plan Markdown', () => {
       String.raw`### 1. Review \#1 \[guide\](https&#58;//example.test/guide)`,
     );
     expect(markdown).toContain(
-      String.raw`**Delivery checks** Review owner&#64;example.test - \*\*Check\*\* www&#46;example.test Then review &#60; root &#62;.`,
+      '**Delivery checks** Review `owner@example.test` - ' +
+        String.raw`\*\*Check\*\* www&#46;example.test Then review &#60; root &#62;.`,
     );
     expect(markdown).not.toContain('Unselected review note');
     expect(markdown).not.toContain('\u2028');
   });
 
-  it('refuses credential-shaped text in an exported field without quoting the value', () => {
+  it('renders email addresses in literal code spans without absorbing punctuation', () => {
     const { saved, create, createAction } = setup();
-    createAction.prerequisites = 'Fictional client secret: sample-placeholder';
-    expect(() => generateImplementationPlan(saved, [create])).toThrow(
-      new ImplementationPlanError(
-        'A field selected for the implementation plan contains a restricted credential or certificate.',
-      ),
+    createAction.owner = 'Platform team (owner@example.test)';
+    createAction.prerequisites =
+      'Contact ops+handover@northwind.example, or use mailto:backup@example.test.';
+    const markdown = generateImplementationPlan(saved, [create]);
+    expect(markdown).toContain(
+      '**Owner** Platform team (`owner@example.test`)',
+    );
+    expect(markdown).toContain(
+      '**Delivery checks** Contact `ops+handover@northwind.example`, or use mailto&#58;`backup@example.test`.',
     );
   });
+
+  it('preserves benign bearer-token prose in the handover', () => {
+    const { saved, create, createAction } = setup();
+    const deliveryCheck =
+      'Document whether a bearer token is required and review bearer authentication.';
+    createAction.prerequisites = deliveryCheck;
+    expect(generateImplementationPlan(saved, [create])).toContain(
+      '**Delivery checks** ' + deliveryCheck,
+    );
+  });
+
+  it.each([
+    'Fictional client secret: sample-placeholder',
+    'Authorization: Bearer demo-7',
+    'Bearer fictional-test-value01',
+  ])(
+    'refuses credential-shaped text in an exported field without quoting the value',
+    (value) => {
+      const { saved, create, createAction } = setup();
+      createAction.prerequisites = value;
+      expect(() => generateImplementationPlan(saved, [create])).toThrow(
+        new ImplementationPlanError(
+          'A field selected for the implementation plan contains a restricted credential or certificate.',
+        ),
+      );
+    },
+  );
 });

@@ -150,23 +150,34 @@ function literal(value: string, fallback = 'Not recorded'): string {
       'A field selected for the implementation plan contains a restricted credential or certificate.',
     );
 
-  // Keep authored text literal, including in renderers that autolink addresses.
-  return (
-    line
-      .replace(/[\\\x60*_[\]~#|]/g, '\\$&')
-      .replace(/[&<>:@]/g, (character) => '&#' + character.charCodeAt(0) + ';')
-      .replace(/\bwww\./gi, (prefix) => prefix.slice(0, -1) + '&#46;') ||
-    fallback
-  );
+  // GFM can autolink email addresses after decoding character references.
+  return line
+    ? line
+        .split(emailAddress)
+        .map((part, index) =>
+          index % 2 === 0 ? escapeMarkdown(part) : codeSpan(part),
+        )
+        .join('')
+    : fallback;
 }
 
-function reference(id: string) {
-  return '\x60' + id + '\x60';
+const emailAddress =
+  /(?<![a-z0-9.+_-])([a-z0-9.+_-]+@[a-z0-9_-]+(?:\.[a-z0-9_-]+)+)/gi;
+
+function escapeMarkdown(value: string): string {
+  return value
+    .replace(/[\\\x60*_[\]~#|]/g, '\\$&')
+    .replace(/[&<>:@]/g, (character) => '&#' + character.charCodeAt(0) + ';')
+    .replace(/\bwww\./gi, (prefix) => prefix.slice(0, -1) + '&#46;');
+}
+
+function codeSpan(value: string) {
+  return '\x60' + value + '\x60';
 }
 
 function labelledReference(label: string, id: string, status?: string) {
   return (
-    literal(label) + ' (' + reference(id) + (status ? ', ' + status : '') + ')'
+    literal(label) + ' (' + codeSpan(id) + (status ? ', ' + status : '') + ')'
   );
 }
 
@@ -271,7 +282,7 @@ function renderAction(
   const lines = [
     '### ' + index + '. ' + literal(action.title),
     '',
-    '- **Action reference** ' + reference(action.id),
+    '- **Action reference** ' + codeSpan(action.id),
     '- **Recorded status** ' + actionStatuses[action.status],
     '- **Plan status** ' + status,
     '- **Delivery path** ' + delivery,
@@ -371,10 +382,10 @@ export function generateImplementationPlan(
       '# Draft implementation plan',
       '',
       '- **Project** ' + literal(project.metadata.name),
-      '- **Project reference** ' + reference(project.metadata.id),
+      '- **Project reference** ' + codeSpan(project.metadata.id),
       '- **Saved revision** ' + saved.revision,
-      '- **Project schema** ' + reference(project.schemaVersion),
-      '- **Plan format** ' + reference('v1alpha1'),
+      '- **Project schema** ' + codeSpan(project.schemaVersion),
+      '- **Plan format** ' + codeSpan('v1alpha1'),
       '',
       '## Actions in dependency order',
     ].join('\n'),

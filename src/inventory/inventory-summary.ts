@@ -157,6 +157,8 @@ function duplicateFieldPath(json: string): string | undefined {
 
 const restrictedPatterns = [
   /[\p{Cc}\p{Cf}]/u,
+  // Sanitised inventory aliases and labels use a stricter bearer-scheme check.
+  /\bbearer\s+\S/i,
   /[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i,
   /\b(?:tenants|subscriptions|managementgroups|resourcegroups|providers)[/\\]/i,
   /\b(?:[a-z][a-z0-9+.-]*:\/\/|(?:https?|ftps?|file|blob|data|javascript|mailto|tel|wss?):\S)/i,
