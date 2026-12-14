@@ -345,6 +345,7 @@ describe('inventory summary validation', () => {
     ['absolute URL', 'Runbook https://northwind.example/runbook'],
     ['normalised URL', 'Runbook ｈｔｔｐｓ：／／northwind.example'],
     ['bearer pattern', 'Simulated Bearer example-placeholder'],
+    ['short bearer label', 'Simulated Bearer sample'],
     ['private key marker', 'Simulated -----BEGIN RSA PRIVATE KEY-----'],
     ['certificate marker', 'Simulated -----BEGIN CERTIFICATE-----'],
     ['secret assignment', 'Simulated ClientSecret = example-placeholder'],
