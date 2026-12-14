@@ -17,19 +17,33 @@ import { actionKinds, actionStatuses } from './planning';
 
 type Preview = { markdown: string; bicep: BicepPreview };
 
+function singleLineLabel(value: string): string {
+  return value.replace(/[\s\p{Cc}]+/gu, ' ').trim();
+}
+
+function labelKey(value: string): string {
+  return singleLineLabel(value.replace(/\p{Cf}/gu, '')).normalize('NFC');
+}
+
 function labelsFor<T extends { id: string }>(
   records: readonly T[],
   label: (record: T) => string,
+  fallback: string,
 ): Map<string, string> {
-  const entries = records.map((record) => [record.id, label(record)] as const);
+  const entries = records.map((record) => {
+    const title = singleLineLabel(label(record));
+    return { id: record.id, title, key: labelKey(title) };
+  });
   const counts = new Map<string, number>();
-  for (const [, title] of entries)
-    counts.set(title, (counts.get(title) ?? 0) + 1);
+  for (const { key } of entries) counts.set(key, (counts.get(key) ?? 0) + 1);
   return new Map(
-    entries.map(([id, title]) => [
-      id,
-      counts.get(title) === 1 ? title : title + ' (' + id + ')',
-    ]),
+    entries.map(({ id, title, key }) => {
+      if (key && counts.get(key) === 1) return [id, title];
+      const reference = ' (' + id + ')';
+      let unique = (key ? title : fallback) + reference;
+      while (counts.has(labelKey(unique))) unique += reference;
+      return [id, unique];
+    }),
   );
 }
 
@@ -107,14 +121,20 @@ function PlanWorkspace({ saved }: { saved: SavedProject }) {
     if (error) alert.current?.focus();
   }, [error]);
 
-  const actionLabels = labelsFor(actions, ({ title }) => title);
+  const actionLabels = labelsFor(
+    actions,
+    ({ title }) => title,
+    'Untitled action',
+  );
   const decisionLabels = labelsFor(
     designDecisions,
     ({ statement, status }) => statement + ' · ' + decisionStatuses[status],
+    'Untitled decision',
   );
   const targetLabels = labelsFor(
     topology.nodes,
     ({ name, kind }) => name + ' · ' + targetNodeTypes[kind],
+    'Untitled component',
   );
 
   function changeSelection(
@@ -135,9 +155,17 @@ function PlanWorkspace({ saved }: { saved: SavedProject }) {
     setError('');
     try {
       const selections = [...selected.values()];
+      const referenceLabels = new Map([
+        ...actions.map(({ id, title }) => [id, title] as const),
+        ...designDecisions.map(({ id, statement }) => [id, statement] as const),
+        ...topology.nodes.map(({ id, name }) => [id, name] as const),
+      ]);
       setPreview({
         markdown: generateImplementationPlan(saved, selections),
-        bicep: generateBicepPreview(saved, selections),
+        bicep: generateBicepPreview(saved, selections, (id) => {
+          const label = singleLineLabel(referenceLabels.get(id) ?? '');
+          return labelKey(label) ? label : undefined;
+        }),
       });
     } catch (failure) {
       setError(
@@ -171,7 +199,8 @@ function PlanWorkspace({ saved }: { saved: SavedProject }) {
         <form className="project-form" onSubmit={generate}>
           <p>
             Choose a target and design decision for each implementation action.
-            Select a management-group target to request Bicep.
+            Select a management-group target to request Bicep. You can also link
+            a design decision to a manual evidence action.
           </p>
           <ul className="implementation-plan-actions">
             {actions.map((action) => {
@@ -233,46 +262,44 @@ function PlanWorkspace({ saved }: { saved: SavedProject }) {
                           });
                         }}
                       />
+                      <PlanChoice
+                        label="Design decision"
+                        empty="No decision selected"
+                        choices={decisionLabels}
+                        value={selection.decisionId}
+                        onChange={(decisionId) =>
+                          changeSelection(action.id, {
+                            ...selection,
+                            decisionId,
+                          })
+                        }
+                      />
                       {action.kind === 'implementation' && (
-                        <>
-                          <PlanChoice
-                            label="Design decision"
-                            empty="No decision selected"
-                            choices={decisionLabels}
-                            value={selection.decisionId}
-                            onChange={(decisionId) =>
+                        <label>
+                          Delivery operation
+                          <select
+                            value={selection.operation}
+                            onChange={(event) =>
                               changeSelection(action.id, {
                                 ...selection,
-                                decisionId,
+                                operation:
+                                  canCreate &&
+                                  event.currentTarget.value ===
+                                    'createManagementGroup'
+                                    ? 'createManagementGroup'
+                                    : 'manual',
                               })
                             }
-                          />
-                          <label>
-                            Delivery operation
-                            <select
-                              value={selection.operation}
-                              onChange={(event) =>
-                                changeSelection(action.id, {
-                                  ...selection,
-                                  operation:
-                                    canCreate &&
-                                    event.currentTarget.value ===
-                                      'createManagementGroup'
-                                      ? 'createManagementGroup'
-                                      : 'manual',
-                                })
-                              }
+                          >
+                            <option value="manual">Manual</option>
+                            <option
+                              value="createManagementGroup"
+                              disabled={!canCreate}
                             >
-                              <option value="manual">Manual</option>
-                              <option
-                                value="createManagementGroup"
-                                disabled={!canCreate}
-                              >
-                                Create management group
-                              </option>
-                            </select>
-                          </label>
-                        </>
+                              Create management group
+                            </option>
+                          </select>
+                        </label>
                       )}
                     </fieldset>
                   )}

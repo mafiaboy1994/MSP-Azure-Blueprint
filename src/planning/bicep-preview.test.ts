@@ -209,6 +209,48 @@ describe('WP13 Bicep preview', () => {
     expect(result.bicep).not.toContain(shared.targetNodeId);
   });
 
+  it('keeps review labels in blocker descriptions and out of the generated Bicep', () => {
+    const {
+      saved,
+      selections,
+      prerequisite,
+      production,
+      shared,
+      approveShared,
+      nestShared,
+    } = setup();
+    const first = generateBicepPreview(saved, selections, (id) =>
+      id === prerequisite.id ? prerequisite.title : undefined,
+    );
+    expect(first.bicep).toBe(expected);
+    expect(first.actions[1]).toMatchObject({
+      status: 'blocked',
+      reasons: [
+        expect.stringContaining('The selected decision is proposed.'),
+        expect.stringContaining(
+          prerequisite.title + ' (' + prerequisite.id + ') is deferred',
+        ),
+      ],
+    });
+
+    approveShared();
+    nestShared();
+    const missingParent = generateBicepPreview(saved, [shared], (id) =>
+      id === production.targetNodeId ? 'Production workloads group' : undefined,
+    );
+    expect(missingParent.bicep).toBeNull();
+    expect(missingParent.actions[0]).toMatchObject({
+      status: 'blocked',
+      reasons: [
+        expect.stringContaining(
+          'Parent Production workloads group (' +
+            production.targetNodeId +
+            ') needs',
+        ),
+      ],
+    });
+  });
+
   it('is deterministic, stays pinned to the saved revision, and leaves saved records untouched', () => {
     const { saved, selections, productionAction } = setup();
     const copy = structuredClone(saved);

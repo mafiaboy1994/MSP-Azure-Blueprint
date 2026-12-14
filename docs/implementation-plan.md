@@ -56,9 +56,11 @@ Render project labels and authored notes as literal Markdown text. Escape markup
 
 ## Preview and download
 
-Open **Reports and exports** and choose **Create implementation plan**. Select the actions and their target components, design decisions and delivery operations. The plan reads the saved project revision when it opens. The selections, previews and downloads all use that revision. Close and reopen the plan to use a later save.
+Open **Reports and exports** and choose **Create implementation plan** in the **Implementation plan** section. The **Share this revision** section shows the revision used by the customer report and its exports. The implementation plan reads the latest saved revision when it opens. The selections, previews and downloads all use the plan's displayed revision. Close and reopen the plan to use a later save.
 
-Review the Markdown source and the Bicep outcomes before downloading. The Bicep preview maps generated parameter names to the saved target and parent. When every action is excluded from Bicep, review the reasons and download the Markdown handover if needed. Both filenames include the saved revision.
+Select the actions and their target components, design decisions and delivery operations. You can link a design decision to a manual evidence action for traceability.
+
+Review the Markdown source and the Bicep outcomes before downloading. The Bicep preview maps generated parameter names to the saved target and parent. Blocker descriptions show saved names alongside their references. When every action is excluded from Bicep, review the reasons and download the Markdown handover if needed. Both filenames include the saved revision.
 
 ## Northwind rehearsal
 

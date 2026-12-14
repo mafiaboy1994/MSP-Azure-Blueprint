@@ -46,6 +46,7 @@ export function ReportView({ saved }: { saved: SavedProject }) {
         aria-labelledby="report-output-title"
       >
         <h2 id="report-output-title">Share this revision</h2>
+        <p className="project-muted">Saved revision {report.revision}</p>
         <p>
           Review the report and files before sharing. They can contain
           confidential architecture and engagement details.
@@ -104,7 +105,23 @@ export function ReportView({ saved }: { saved: SavedProject }) {
             </button>
           </div>
         </div>
-        <div className="project-actions">
+        {error && (
+          <p className="project-error" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+      <section
+        className="panel report-controls"
+        aria-labelledby="implementation-plan-title"
+      >
+        <div className="section-heading">
+          <div>
+            <h2 id="implementation-plan-title">Implementation plan</h2>
+            <p>
+              Opens the latest saved revision for Markdown and Bicep previews.
+            </p>
+          </div>
           <button
             className="project-button secondary"
             type="button"
@@ -116,11 +133,6 @@ export function ReportView({ saved }: { saved: SavedProject }) {
             Create implementation plan
           </button>
         </div>
-        {error && (
-          <p className="project-error" role="alert">
-            {error}
-          </p>
-        )}
       </section>
       <CustomerReport report={report} table={table} />
       {planOpen && (
