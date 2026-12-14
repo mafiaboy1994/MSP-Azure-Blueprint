@@ -4,7 +4,11 @@ import type { Project } from '../projects/project';
 import { validateProject } from '../projects/project-file';
 import type { SavedProject } from '../projects/project-repository';
 import { decisionStatuses, type DesignDecision } from '../target/target';
-import { actionStatuses, findingDispositions } from './planning';
+import {
+  actionStatuses,
+  findingDispositions,
+  type RemediationAction,
+} from './planning';
 
 export interface ImplementationPlanSelection {
   readonly actionId: string;
@@ -16,6 +20,15 @@ export interface ImplementationPlanSelection {
 export class ImplementationPlanError extends Error {}
 
 type PlanStatus = 'Included' | 'Blocked' | 'Completed';
+
+type PlanBlocker =
+  | string
+  | {
+      kind: 'decisionConflict';
+      conflict: DesignDecision;
+      selected: DesignDecision;
+    }
+  | { kind: 'dependency'; dependency: RemediationAction; outsidePlan: boolean };
 
 function byId<T extends { id: string }>(items: readonly T[]) {
   return new Map(items.map((item) => [item.id, item]));
@@ -193,10 +206,10 @@ function blockersFor(
   item: PlanItem,
   selected: ReadonlyMap<string, PlanItem>,
   statuses: ReadonlyMap<string, PlanStatus>,
-): string[] {
+): PlanBlocker[] {
   const { action, decision, target, conflictingDecisions, dependencies } = item;
   if (action.status === 'completed') return [];
-  const blockers: string[] = [];
+  const blockers: PlanBlocker[] = [];
   if (action.status === 'blocked' || action.status === 'deferred')
     blockers.push('The action is recorded as ' + action.status + '.');
   if (!singleLine(action.owner)) blockers.push('Record an action owner.');
@@ -218,33 +231,48 @@ function blockersFor(
           'The selected target is outside the recorded scope of the selected decision.',
         );
       for (const conflict of conflictingDecisions)
-        blockers.push(
-          'The linked finding refers to ' +
-            describeDecision(conflict) +
-            ', which conflicts with the selected decision ' +
-            describeDecision(decision) +
-            '.',
-        );
+        blockers.push({
+          kind: 'decisionConflict',
+          conflict,
+          selected: decision,
+        });
     }
   }
 
   for (const dependency of dependencies) {
     if (dependency.status === 'completed') continue;
-    if (!selected.has(dependency.id)) {
-      blockers.push(
-        labelledReference(dependency.title, dependency.id) +
-          ' is ' +
-          actionStatuses[dependency.status].toLowerCase() +
-          ' and outside this plan.',
-      );
-    } else if (statuses.get(dependency.id) === 'Blocked') {
-      blockers.push(
-        labelledReference(dependency.title, dependency.id) +
-          ' is blocked in this plan.',
-      );
-    }
+    const outsidePlan = !selected.has(dependency.id);
+    if (outsidePlan || statuses.get(dependency.id) === 'Blocked')
+      blockers.push({ kind: 'dependency', dependency, outsidePlan });
   }
   return blockers;
+}
+
+export function formatPlanBlocker(
+  blocker: PlanBlocker,
+  reference = labelledReference,
+): string {
+  if (typeof blocker === 'string') return blocker;
+  if (blocker.kind === 'decisionConflict') {
+    const describe = ({ statement, id, status }: DesignDecision) =>
+      reference(statement, id, decisionStatuses[status]);
+    return (
+      'The linked finding refers to ' +
+      describe(blocker.conflict) +
+      ', which conflicts with the selected decision ' +
+      describe(blocker.selected) +
+      '.'
+    );
+  }
+  const { dependency, outsidePlan } = blocker;
+  return (
+    reference(dependency.title, dependency.id) +
+    (outsidePlan
+      ? ' is ' +
+        actionStatuses[dependency.status].toLowerCase() +
+        ' and outside this plan.'
+      : ' is blocked in this plan.')
+  );
 }
 
 function scaffoldLimitation(item: PlanItem): string | undefined {
@@ -259,12 +287,11 @@ function scaffoldLimitation(item: PlanItem): string | undefined {
 }
 
 function renderAction(
-  item: PlanItem,
+  entry: PlannedAction,
   index: number,
-  status: PlanStatus,
-  blockers: readonly string[],
   selected: ReadonlyMap<string, PlanItem>,
 ): string {
+  const { item, status, blockers, limitation, scaffoldCandidate } = entry;
   const {
     action,
     decision,
@@ -274,11 +301,7 @@ function renderAction(
     requirements,
     findings,
   } = item;
-  const requestedScaffold =
-    status === 'Included' && item.operation === 'createManagementGroup';
-  const limitation = requestedScaffold ? scaffoldLimitation(item) : undefined;
-  const delivery =
-    requestedScaffold && !limitation ? 'Draft scaffold candidate' : 'Manual';
+  const delivery = scaffoldCandidate ? 'Draft scaffold candidate' : 'Manual';
   const lines = [
     '### ' + index + '. ' + literal(action.title),
     '',
@@ -347,15 +370,23 @@ function renderAction(
   if (blockers.length)
     lines.push(
       '- **Blockers**',
-      ...blockers.map((blocker) => '  - ' + blocker),
+      ...blockers.map((blocker) => '  - ' + formatPlanBlocker(blocker)),
     );
   return lines.join('\n');
 }
 
-export function generateImplementationPlan(
+interface PlannedAction {
+  item: PlanItem;
+  status: PlanStatus;
+  blockers: readonly PlanBlocker[];
+  limitation: string | undefined;
+  scaffoldCandidate: boolean;
+}
+
+export function projectImplementationPlan(
   saved: SavedProject,
   selections: readonly ImplementationPlanSelection[],
-): string {
+) {
   if (!Number.isSafeInteger(saved.revision) || saved.revision < 1)
     throw new ImplementationPlanError('Choose a valid saved project revision.');
   if (!Array.isArray(selections) || selections.length === 0)
@@ -377,19 +408,7 @@ export function generateImplementationPlan(
 
   const orderedIds = [...selected.keys()].sort();
   const statuses = new Map<string, PlanStatus>();
-  const sections = [
-    [
-      '# Draft implementation plan',
-      '',
-      '- **Project** ' + literal(project.metadata.name),
-      '- **Project reference** ' + codeSpan(project.metadata.id),
-      '- **Saved revision** ' + saved.revision,
-      '- **Project schema** ' + codeSpan(project.schemaVersion),
-      '- **Plan format** ' + codeSpan('v1alpha1'),
-      '',
-      '## Actions in dependency order',
-    ].join('\n'),
-  ];
+  const ordered: PlannedAction[] = [];
 
   // The project schema caps remediation actions at 300. Walk the sorted selection
   // to select the lowest ID whose selected dependencies have already been placed.
@@ -416,10 +435,52 @@ export function generateImplementationPlan(
           ? 'Blocked'
           : 'Included';
     statuses.set(id, status);
-    sections.push(
-      renderAction(item, statuses.size, status, blockers, selected),
-    );
+    const requested =
+      status === 'Included' && item.operation === 'createManagementGroup';
+    const limitation = requested ? scaffoldLimitation(item) : undefined;
+    ordered.push({
+      item,
+      status,
+      blockers,
+      limitation,
+      scaffoldCandidate: requested && !limitation,
+    });
   }
 
-  return sections.join('\n\n') + '\n';
+  return {
+    project,
+    revision: saved.revision,
+    ordered,
+    selected,
+    mappings: records.mappings,
+  };
+}
+
+export function generateImplementationPlan(
+  saved: SavedProject,
+  selections: readonly ImplementationPlanSelection[],
+): string {
+  const { project, revision, ordered, selected } = projectImplementationPlan(
+    saved,
+    selections,
+  );
+  const heading = [
+    '# Draft implementation plan',
+    '',
+    '- **Project** ' + literal(project.metadata.name),
+    '- **Project reference** ' + codeSpan(project.metadata.id),
+    '- **Saved revision** ' + revision,
+    '- **Project schema** ' + codeSpan(project.schemaVersion),
+    '- **Plan format** ' + codeSpan('v1alpha1'),
+    '',
+    '## Actions in dependency order',
+  ].join('\n');
+  return (
+    [
+      heading,
+      ...ordered.map((entry, index) =>
+        renderAction(entry, index + 1, selected),
+      ),
+    ].join('\n\n') + '\n'
+  );
 }

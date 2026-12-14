@@ -3,7 +3,7 @@
 - **Status** Proposed
 - **Plan format** `v1alpha1`
 
-The first WP13 output is a browser-local Markdown handover for a delivery engineer. It records selected remediation actions, accepted target decisions, dependencies, and work still awaiting review. The [decision record](decisions/0011-derive-implementation-plans-from-saved-projects.md) explains the boundary between the plan and later IaC generation.
+WP13 produces a browser-local Markdown handover and a limited Bicep preview for a delivery engineer. The handover records selected remediation actions, accepted target decisions, dependencies, and work still awaiting review. The [decision record](decisions/0011-derive-implementation-plans-from-saved-projects.md) explains the scope of both outputs.
 
 ## Inputs
 
@@ -42,7 +42,7 @@ Show **Draft scaffold candidate** only for an included implementation action exp
 - the target has an explicit addition mapping with no current component; and
 - the target has a recorded parent in the target hierarchy.
 
-Show every other item as **Manual**. For an included request for creation that falls outside the supported shape, show the reason it stays manual. The candidate label identifies work that a later generator can consider. This plan produces Markdown.
+Show every other item as **Manual**. For an included request for creation that falls outside the supported shape, show the reason it stays manual. The candidate label identifies work that the Bicep preview can consider.
 
 ## Markdown handover
 
@@ -62,4 +62,20 @@ The [fictional input fixture](fixtures/northwind-implementation-plan.v1.json) wr
 - The subscription move shows the Northwind recorded root as its current parent and the production group as its target parent. It stays manual and blocked because its decision is proposed and its deferred move-window confirmation is outside the selection.
 - The confirmation remains visible as a dependency reference with its own recorded status. The additional shared operations group stays blocked because its selected ownership decision conflicts with the linked finding's proposed creation decision, even though the selected decision is accepted and covers the same target.
 
-When the generator is implemented, also test repeated output from the same revision, selection reordering, reopening against a new revision, a completed prerequisite outside the selection, a blocked prerequisite within the selection, invalid selections, and authored text that needs escaping or rejection.
+Also test repeated output from the same revision, selection reordering, reopening against a new revision, a completed prerequisite outside the selection, a blocked prerequisite within the selection, invalid selections, and authored text that needs escaping or rejection.
+
+## Bicep preview
+
+Generate the preview from the same validated saved revision and selections as the Markdown handover. Reuse the plan's eligibility, ordering and blockers. Return the project reference and revision, an outcome for each selected action, and Bicep source when at least one management group can be previewed. Keep blocked, manual and completed actions in the review results and leave their resources out of the source. The Markdown handover remains the place to review authored labels, delivery checks and acceptance criteria.
+
+The preview supports new management groups with an explicit addition mapping and an accepted creation decision. Treat a recorded tenant boundary or a matched management group as an external parent and require its management-group ID as a parameter. A new management-group parent must be generated in the same preview. Withhold the child if that parent is unconfirmed, ambiguous, missing or blocked. Withhold groups beyond Azure's six management-group levels below the tenant root and block any action that depends on them. [Management group hierarchy limits](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview#important-facts-about-management-groups)
+
+Require unfinished structured prerequisites to have their own generated resource. An unfinished manual prerequisite blocks the dependent resource until its completion is saved. Completed prerequisites satisfy dependencies without adding resources. Use parent references and Bicep dependencies to preserve these relationships. Omit a redundant dependency when another generated prerequisite already enforces it. Withhold duplicate creation requests for the same target and items whose hierarchy and action dependencies cannot be ordered together.
+
+Use tenant scope and the stable management-groups API. Require parameters for each new group's ID and display name, and share the parameter for an external parent used by several groups. Refuse the template as a whole if it needs more than 256 parameters and ask for a smaller selection. Preserve the recorded reasons for items that were already blocked. Map generated symbols and parameters to local target references in the preview result. [Bicep parameter limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/parameters)
+
+The group ID and external parent ID parameters enforce Azure's 1–90 character length. Check that supplied IDs start with a letter or digit, use only letters, digits, hyphens, underscores, periods or parentheses, and end with a character other than a period. The preview leaves character checks and identity verification to the delivery review. Keep authored labels, notes and Azure identifiers out of the source. Confirm the parent, prerequisites and that new group IDs are unused before any delivery work. [Management group naming rules](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-name-rules#microsoftmanagement)
+
+The preview and its compile check require no Azure connection or deployment. [Tenant-scope Bicep](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-to-tenant#create-management-group) · [Management groups API](https://learn.microsoft.com/en-us/azure/templates/microsoft.management/2020-05-01/managementgroups) · [Bicep dependencies](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/resource-dependencies)
+
+Source reviewed 14 December 2026. The [expected Northwind Bicep](fixtures/northwind-implementation-plan.expected.bicep) contains only the production management group. The move and the shared operations group remain visible as blocked actions in the preview result. The Quality workflow compiles generated fictional previews using the pinned Bicep CLI. Set `BICEP_CLI_PATH` to the CLI executable to run the same compile check locally. [Bicep build command](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-cli#build)

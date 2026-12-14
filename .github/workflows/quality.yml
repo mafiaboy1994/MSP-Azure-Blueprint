@@ -21,7 +21,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Install pinned Bicep compiler
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/Azure/bicep/releases/download/v0.47.16/bicep-linux-x64 \
+            --output "$RUNNER_TEMP/bicep"
+          echo "64c345a58e0c3e48b1bc98a4e62d6b3adb1d238281297de3400aeafb2697aa5a  $RUNNER_TEMP/bicep" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bicep"
       - run: npm run check
+        env:
+          BICEP_CLI_PATH: ${{ runner.temp }}/bicep
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e

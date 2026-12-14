@@ -17,11 +17,11 @@ Order and propagate blockers through the saved action dependency IDs. Carry free
 
 The plan stays in the browser. Treat authored strings as untrusted when rendering the export. Preserve local references through handover, keep credentials outside the plan, and minimise copied project text. Use the existing project schema and pinned report-revision model. [Export provenance](0007-report-from-one-project-revision.md)
 
-## Later IaC slice
+## Bicep preview
 
-Use the plan contract as the input for a reviewable Bicep draft limited to explicitly selected new management groups. Use required parameters for Azure-specific names and the parent reference. Use validated data values in the draft and compile the fictional output in CI. Management groups are supported in tenant-scoped Bicep templates. [Microsoft Learn guidance](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-to-tenant#create-management-group)
+Use the same saved plan projection for a reviewable Bicep draft limited to explicitly selected new management groups. Require IDs and display names as parameters and tie each group to a parameter for an external parent or a reference to a generated parent. Keep authored strings in the Markdown handover. Withhold resources whose remaining prerequisites cannot be represented by generated groups. Compile the generated fictional previews locally in CI. [Microsoft Learn guidance](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-to-tenant#create-management-group)
 
-Source reviewed 13 December 2026. Subscription moves and provisioning, policy assignments, and access assignments stay manual in the first WP13 handover. Tenant execution, approvals, and rollback are planned for WP14. [Connected-mode security requirements](../security.md#future-connected-capabilities)
+Source reviewed 14 December 2026. Subscription moves and provisioning, policy assignments, and access assignments stay manual in the first WP13 handover. Tenant execution, approvals, and rollback are planned for WP14. [Connected-mode security requirements](../security.md#future-connected-capabilities)
 
 ## Consequences
 
