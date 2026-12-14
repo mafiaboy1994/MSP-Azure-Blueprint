@@ -9,6 +9,18 @@ export default defineConfig({
   appType: 'mpa',
   build: {
     license: { fileName: noticeFile },
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'json-schema',
+              test: /node_modules[\\/]@cfworker[\\/]json-schema[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
   plugins: [
     react(),

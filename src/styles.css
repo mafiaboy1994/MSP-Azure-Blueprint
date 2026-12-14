@@ -985,7 +985,100 @@ main:focus-visible {
   font-weight: 700;
 }
 
+.implementation-plan {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  margin-top: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.implementation-plan > :is(h3, .project-form) {
+  margin: 0;
+}
+
+.implementation-plan :is(h4, .implementation-plan-results) {
+  margin: 0;
+}
+
+.implementation-plan-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.implementation-plan-actions {
+  display: grid;
+  gap: 0.65rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.implementation-plan-actions > li {
+  min-width: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.project-form .implementation-plan-include {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.implementation-plan-include input[type='checkbox'] {
+  flex: none;
+  width: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.implementation-plan-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.65rem;
+  min-width: 0;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.implementation-plan-source {
+  max-block-size: min(42vh, 24rem);
+  margin: 0;
+  padding: 0.8rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #f2f6fb;
+  overflow-wrap: normal;
+}
+
+.implementation-plan-source:focus-visible {
+  outline: 0.16rem solid var(--focus);
+  outline-offset: 0.16rem;
+}
+
+.implementation-plan-reasons {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.implementation-plan-close {
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid var(--line);
+}
+
 @media print {
+  .project-dialog:has(.implementation-plan) {
+    display: none;
+  }
+
   .app-shell:has(:is(.architecture-workspace, .report-workspace)) {
     display: block;
     min-height: 0;

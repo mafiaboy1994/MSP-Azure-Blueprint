@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ImplementationPlanDialog } from '../planning/ImplementationPlanDialog';
 import {
   downloadProject,
   downloadProjectFile,
@@ -12,6 +13,7 @@ import { CustomerReport } from './CustomerReport';
 export function ReportView({ saved }: { saved: SavedProject }) {
   const [report] = useState(() => buildReport(saved, new Date().toISOString()));
   const [table, setTable] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [error, setError] = useState('');
   const { project } = report;
 
@@ -102,6 +104,18 @@ export function ReportView({ saved }: { saved: SavedProject }) {
             </button>
           </div>
         </div>
+        <div className="project-actions">
+          <button
+            className="project-button secondary"
+            type="button"
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setPlanOpen(true);
+            }}
+          >
+            Create implementation plan
+          </button>
+        </div>
         {error && (
           <p className="project-error" role="alert">
             {error}
@@ -109,6 +123,12 @@ export function ReportView({ saved }: { saved: SavedProject }) {
         )}
       </section>
       <CustomerReport report={report} table={table} />
+      {planOpen && (
+        <ImplementationPlanDialog
+          projectId={project.metadata.id}
+          onClose={() => setPlanOpen(false)}
+        />
+      )}
     </div>
   );
 }
