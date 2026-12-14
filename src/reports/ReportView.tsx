@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ImplementationPlanDialog } from '../planning/ImplementationPlanDialog';
 import {
   downloadProject,
   downloadProjectFile,
@@ -12,6 +13,7 @@ import { CustomerReport } from './CustomerReport';
 export function ReportView({ saved }: { saved: SavedProject }) {
   const [report] = useState(() => buildReport(saved, new Date().toISOString()));
   const [table, setTable] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [error, setError] = useState('');
   const { project } = report;
 
@@ -44,6 +46,7 @@ export function ReportView({ saved }: { saved: SavedProject }) {
         aria-labelledby="report-output-title"
       >
         <h2 id="report-output-title">Share this revision</h2>
+        <p className="project-muted">Saved revision {report.revision}</p>
         <p>
           Review the report and files before sharing. They can contain
           confidential architecture and engagement details.
@@ -108,7 +111,36 @@ export function ReportView({ saved }: { saved: SavedProject }) {
           </p>
         )}
       </section>
+      <section
+        className="panel report-controls"
+        aria-labelledby="implementation-plan-title"
+      >
+        <div className="section-heading">
+          <div>
+            <h2 id="implementation-plan-title">Implementation plan</h2>
+            <p>
+              Opens the latest saved revision for Markdown and Bicep previews.
+            </p>
+          </div>
+          <button
+            className="project-button secondary"
+            type="button"
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setPlanOpen(true);
+            }}
+          >
+            Create implementation plan
+          </button>
+        </div>
+      </section>
       <CustomerReport report={report} table={table} />
+      {planOpen && (
+        <ImplementationPlanDialog
+          projectId={project.metadata.id}
+          onClose={() => setPlanOpen(false)}
+        />
+      )}
     </div>
   );
 }

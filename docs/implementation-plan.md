@@ -54,6 +54,14 @@ Use stable references alongside labels. List references in ascending ID order. R
 
 Render project labels and authored notes as literal Markdown text. Escape markup and control characters in rendered fields, keep project text out of link targets and document structure, and review the plain-text download before sharing it. Limit the output to the handover fields. Refuse generation when a known credential pattern is detected in a field being exported. The browser generates the download locally.
 
+## Preview and download
+
+Open **Reports and exports** and choose **Create implementation plan** in the **Implementation plan** section. The **Share this revision** section shows the revision used by the customer report and its exports. The implementation plan reads the latest saved revision when it opens. The selections, previews and downloads all use the plan's displayed revision. Close and reopen the plan to use a later save.
+
+Select the actions and their target components, design decisions and delivery operations. You can link a design decision to a manual evidence action for traceability.
+
+Review the Markdown source and the Bicep outcomes before downloading. The Bicep preview maps generated parameter names to the saved target and parent. Blocker descriptions show saved names alongside their references. When every action is excluded from Bicep, review the reasons and download the Markdown handover if needed. Both filenames include the saved revision.
+
 ## Northwind rehearsal
 
 The [fictional input fixture](fixtures/northwind-implementation-plan.v1.json) wraps a valid saved project in `savedProject` and supplies the selections in `selections`. The wrapper is for testing the plan and the nested project uses the existing `v1alpha7` schema. The [expected Markdown handover](fixtures/northwind-implementation-plan.expected.md) shows the following outcomes:

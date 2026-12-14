@@ -150,7 +150,14 @@ function block(reasons: readonly string[]): PreviewOutcome {
 export function generateBicepPreview(
   saved: SavedProject,
   selections: readonly ImplementationPlanSelection[],
+  reviewLabel?: (id: string) => string | undefined,
 ): BicepPreview {
+  function reviewReference(id: string, status?: string): string {
+    const label = reviewLabel?.(id);
+    if (label) return label + ' (' + id + (status ? ', ' + status : '') + ')';
+    return id + (status ? ' (' + status + ')' : '');
+  }
+
   const { project, revision, ordered, mappings } = projectImplementationPlan(
     saved,
     selections,
@@ -178,9 +185,8 @@ export function generateBicepPreview(
         action.id,
         block(
           blockers.map((blocker) =>
-            formatPlanBlocker(
-              blocker,
-              (_label, id, status) => id + (status ? ' (' + status + ')' : ''),
+            formatPlanBlocker(blocker, (_label, id, status) =>
+              reviewReference(id, status),
             ),
           ),
         ),
@@ -197,7 +203,7 @@ export function generateBicepPreview(
           action.id,
           block([
             'Target ' +
-              target.node.id +
+              reviewReference(target.node.id) +
               ' is at management-group level ' +
               groupDepth +
               '. Azure allows ' +
@@ -233,7 +239,11 @@ export function generateBicepPreview(
     if (creatorsByTarget.get(targetId)!.length > 1) {
       outcomes.set(
         actionId,
-        block(['Select one creation action for target ' + targetId + '.']),
+        block([
+          'Select one creation action for target ' +
+            reviewReference(targetId) +
+            '.',
+        ]),
       );
       continue;
     }
@@ -250,7 +260,7 @@ export function generateBicepPreview(
         actionId,
         block([
           'Parent ' +
-            parentId +
+            reviewReference(parentId) +
             ' needs a current-to-target match or one eligible creation in this preview.',
         ]),
       );
@@ -292,7 +302,7 @@ export function generateBicepPreview(
           unavailable.map(
             (id) =>
               'Prerequisite action ' +
-              id +
+              reviewReference(id) +
               ' must be completed or included in this Bicep preview.',
           ),
         ),
