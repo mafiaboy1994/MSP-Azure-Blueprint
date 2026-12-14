@@ -1,5 +1,7 @@
 import type { AssessmentArea } from '../assessment/catalogue';
 
+export const maxManagementGroupDepth = 6;
+
 export const targetNodeTypes = {
   tenant: 'Tenant root',
   managementGroup: 'Management group',

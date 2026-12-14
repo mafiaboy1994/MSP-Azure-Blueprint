@@ -1,6 +1,7 @@
 import { assessmentStates } from '../assessment/assessment';
 import { assessmentAreas } from '../assessment/catalogue';
 import type { AssessmentArea } from '../assessment/catalogue';
+import { maxManagementGroupDepth } from '../target/target';
 import { RULESET_VERSION } from './analysis';
 import type { References, RuleResult, RuleSource, RuleState } from './analysis';
 import { areaReference, hasSupport, itemReferences } from './facts';
@@ -126,20 +127,23 @@ const rules: readonly RuleDefinition[] = [
         .filter(({ kind }) => kind === 'managementGroup')
         .map((node) => {
           const { depth, rooted } = depthOf(input, node.id);
+          const exceedsLimit = depth > maxManagementGroupDepth;
           return {
             subject: node.id,
-            state: stateOf(depth > 6 ? true : rooted ? false : null),
-            explanation:
-              depth > 6
-                ? 'The planned branch already exceeds Azure’s six management-group levels below the root.'
-                : rooted
-                  ? 'The management group is within the documented depth limit.'
-                  : 'The branch is unplaced, so its final depth is unknown.',
+            state: stateOf(exceedsLimit ? true : rooted ? false : null),
+            explanation: exceedsLimit
+              ? 'The planned branch already exceeds Azure’s six management-group levels below the root.'
+              : rooted
+                ? 'The management group is within the documented depth limit.'
+                : 'The branch is unplaced, so its final depth is unknown.',
             references: [ref('component', node.id, node.name)],
             facts: [
               { label: 'Modelled levels below the root', value: String(depth) },
               { label: 'Tenant root reached', value: rooted ? 'Yes' : 'No' },
-              { label: 'Azure limit', value: '6 management-group levels' },
+              {
+                label: 'Azure limit',
+                value: maxManagementGroupDepth + ' management-group levels',
+              },
             ],
           };
         }),

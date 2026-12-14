@@ -1,4 +1,5 @@
 import type { SavedProject } from '../projects/project-repository';
+import { maxManagementGroupDepth } from '../target/target';
 import {
   formatPlanBlocker,
   projectImplementationPlan,
@@ -49,16 +50,32 @@ interface PendingCandidate extends Candidate {
   readonly parentActionId: string | undefined;
 }
 
+interface PreviewGroup {
+  readonly resource: PreviewResource;
+  readonly dependencies: readonly string[];
+  readonly prerequisiteIds: ReadonlySet<string>;
+}
+
 const resourceType = 'Microsoft.Management/managementGroups';
 const resourceApiVersion = '2020-05-01';
+const maxTemplateParameters = 256;
+
+function groupIdParameter(name: string, description: string): string {
+  return [
+    "@description('" +
+      description +
+      ' Start with a letter or digit. Use letters, digits, hyphens, underscores, periods or parentheses. End with a character other than a period.' +
+      "')",
+    '@minLength(1)',
+    '@maxLength(90)',
+    'param ' + name + ' string',
+  ].join('\n');
+}
 
 function renderBicep(
   revision: number,
   parentParameters: Iterable<string>,
-  groups: readonly {
-    resource: PreviewResource;
-    dependencies: readonly string[];
-  }[],
+  groups: readonly PreviewGroup[],
 ): string {
   const blocks = [
     '// Draft management group preview. Review with the implementation plan.\n' +
@@ -69,20 +86,19 @@ function renderBicep(
   ];
   for (const parameter of parentParameters) {
     blocks.push(
-      "@description('ID of the existing parent management group, without its resource path.')\n" +
-        '@minLength(1)\n' +
-        'param ' +
-        parameter +
-        ' string',
+      groupIdParameter(
+        parameter,
+        'ID of the existing parent management group, without its resource path.',
+      ),
     );
   }
   for (const { resource } of groups) {
     blocks.push(
-      '@minLength(1)\n' +
-        'param ' +
-        resource.groupIdParameter +
-        ' string\n\n' +
-        '@minLength(1)\n' +
+      groupIdParameter(
+        resource.groupIdParameter,
+        'Unused ID for the new management group.',
+      ) +
+        '\n\n@minLength(1)\n' +
         'param ' +
         resource.displayNameParameter +
         ' string',
@@ -174,6 +190,23 @@ export function generateBicepPreview(
       target &&
       (parent?.kind === 'tenant' || parent?.kind === 'managementGroup')
     ) {
+      // Only a tenant root or other management groups can be ancestors of this node.
+      const groupDepth = target.depth + (target.rooted ? 0 : 1);
+      if (groupDepth > maxManagementGroupDepth) {
+        outcomes.set(
+          action.id,
+          block([
+            'Target ' +
+              target.node.id +
+              ' is at management-group level ' +
+              groupDepth +
+              '. Azure allows ' +
+              maxManagementGroupDepth +
+              ' levels below the tenant root.',
+          ]),
+        );
+        continue;
+      }
       candidates.push({
         actionId: action.id,
         targetId: target.node.id,
@@ -233,10 +266,7 @@ export function generateBicepPreview(
     });
   }
 
-  const groups = new Map<
-    string,
-    { resource: PreviewResource; dependencies: readonly string[] }
-  >();
+  const groups = new Map<string, PreviewGroup>();
   const externalParents = new Map<string, string>();
   while (pending.size) {
     const next = [...pending.values()].find(({ dependencies }) =>
@@ -293,22 +323,41 @@ export function generateBicepPreview(
       displayNameParameter: symbol + 'DisplayName',
       parent,
     };
+    const indirectPrerequisites = new Set<string>();
+    for (const id of dependencies) {
+      for (const prerequisite of groups.get(id)!.prerequisiteIds)
+        indirectPrerequisites.add(prerequisite);
+    }
     groups.set(actionId, {
       resource,
       dependencies: dependencies
-        .filter((id) => id !== parentActionId)
+        .filter((id) => id !== parentActionId && !indirectPrerequisites.has(id))
         .map((id) => groups.get(id)!.resource.symbol),
+      prerequisiteIds: new Set([...dependencies, ...indirectPrerequisites]),
     });
     outcomes.set(actionId, { status: 'previewed', resource });
   }
 
+  const parameterCount = groups.size * 2 + externalParents.size;
+  let bicep = null;
+  if (parameterCount > maxTemplateParameters) {
+    const reason =
+      'This selection needs ' +
+      parameterCount +
+      ' parameters. Select a smaller batch within the Bicep limit of ' +
+      maxTemplateParameters +
+      '.';
+    for (const id of groups.keys()) outcomes.set(id, block([reason]));
+  } else if (groups.size) {
+    bicep = renderBicep(revision, externalParents.values(), [
+      ...groups.values(),
+    ]);
+  }
   return {
     format: 'v1alpha1',
     projectId: project.metadata.id,
     savedRevision: revision,
-    bicep: groups.size
-      ? renderBicep(revision, externalParents.values(), [...groups.values()])
-      : null,
+    bicep,
     actions: ordered.map(({ item }) => ({
       actionId: item.action.id,
       decisionId: item.decision?.id ?? null,
