@@ -4,7 +4,7 @@ MSP Azure Blueprint is a local-first design and assessment tool for managed serv
 
 It helps an assessor describe an existing Azure estate, design its target landing zone, compare the two states, and generate a prioritised remediation plan.
 
-> **Public alpha · v0.1.0-alpha.3** · [GitHub Pages](https://mafiaboy1994.github.io/MSP-Azure-Blueprint/) · [Release notes and known limitations](https://github.com/mafiaboy1994/MSP-Azure-Blueprint/releases/tag/v0.1.0-alpha.3)
+> **Public alpha · v0.1.0-alpha.4** · [GitHub Pages](https://mafiaboy1994.github.io/MSP-Azure-Blueprint/) · [Release notes and known limitations](https://github.com/mafiaboy1994/MSP-Azure-Blueprint/releases/tag/v0.1.0-alpha.4)
 
 ## Run locally
 
